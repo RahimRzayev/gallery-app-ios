@@ -180,9 +180,7 @@ final class GalleryViewController: UIViewController {
     private func showAlert(for message: ErrorMessage) {
         guard presentedViewController == nil else { return }
 
-        let alert = UIAlertController(title: message.title, message: message.detail, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
+        present(UIAlertController(message: message), animated: true)
     }
 
     // MARK: - User actions

@@ -63,12 +63,13 @@ struct GalleryViewControllerTests {
         let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)])
         await service.holdNextRequest(forPage: 1)
         var sut: GalleryViewController? = makeSUT(service)
+        weak var screen = sut
         await service.waitForRequest(page: 1)
 
         sut = nil
+        #expect(screen == nil, "nothing else keeps the screen alive")
 
         await service.waitForCancelledRequest()
-        #expect(sut == nil)
         #expect(await service.cancelledRequestCount == 1)
     }
 

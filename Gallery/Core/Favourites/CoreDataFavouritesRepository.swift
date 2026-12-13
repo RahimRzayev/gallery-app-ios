@@ -29,7 +29,11 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
         let context = try await context.value
         return try await context.perform {
             let request = FavouritePhotoEntity.request()
-            request.sortDescriptors = [NSSortDescriptor(key: "addedAt", ascending: false)]
+            // The id settles the order of photos added at the same moment, so the list never reshuffles.
+            request.sortDescriptors = [
+                NSSortDescriptor(keyPath: \FavouritePhotoEntity.addedAt, ascending: false),
+                NSSortDescriptor(keyPath: \FavouritePhotoEntity.id, ascending: true)
+            ]
             // Managed objects stay inside this block; only `Photo` values leave it.
             return try context.fetch(request).map(\.photo)
         }

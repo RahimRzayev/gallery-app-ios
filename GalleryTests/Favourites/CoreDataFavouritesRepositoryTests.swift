@@ -12,9 +12,10 @@ final class CoreDataFavouritesRepositoryTests {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func makeSUT() -> CoreDataFavouritesRepository {
-        let clock = TickingClock()
-        return CoreDataFavouritesRepository(storeURL: folder.appending(path: "Favourites.sqlite"), now: clock.now)
+    private func makeSUT(
+        now: @escaping @Sendable () -> Date = TickingClock().now
+    ) -> CoreDataFavouritesRepository {
+        CoreDataFavouritesRepository(storeURL: folder.appending(path: "Favourites.sqlite"), now: now)
     }
 
     @Test("a photo added to favourites is among the favourites")
@@ -34,6 +35,18 @@ final class CoreDataFavouritesRepositoryTests {
         try await sut.add(Photo.sample(id: "1"))
 
         #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
+    }
+
+    @Test("favourites added at the same moment are listed in a fixed order, by id")
+    func breaksTiesByID() async throws {
+        let moment = Date(timeIntervalSinceReferenceDate: 0)
+        let sut = makeSUT(now: { moment })
+
+        for id in ["b", "c", "a"] {
+            try await sut.add(Photo.sample(id: id))
+        }
+
+        #expect(try await sut.allFavourites().map(\.id) == ["a", "b", "c"])
     }
 
     @Test("adding a favourite again keeps its place in the list")

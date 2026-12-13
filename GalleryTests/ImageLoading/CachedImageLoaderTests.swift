@@ -156,4 +156,66 @@ final class CachedImageLoaderTests {
         #expect(image.size == CGSize(width: 8, height: 6))
         #expect(await client.requests.count == 1)
     }
+
+    @Test("cancelling the only request for an image stops its download and stores nothing", .timeLimit(.minutes(1)))
+    func stopsDownloadWhenItsOnlyCallerCancels() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), holdsResponses: true)
+        let sut = makeSUT(client)
+        let url = url
+        let request = Task { try await sut.image(for: url) }
+        await client.waitForRequests(1)
+
+        request.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            try await request.value
+        }
+        #expect(await client.cancelledRequestCount == 1)
+        let afterRestart = makeSUT(HTTPClientStub(error: URLError(.notConnectedToInternet)))
+        await #expect(throws: NetworkError.offline) {
+            try await afterRestart.image(for: url)
+        }
+    }
+
+    @Test(
+        "when one of two callers cancels, the other still gets the image from the same download",
+        .timeLimit(.minutes(1))
+    )
+    func keepsDownloadForTheRemainingCaller() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), holdsResponses: true)
+        let sut = makeSUT(client)
+        let url = url
+        let leaving = Task { try await sut.image(for: url) }
+        await client.waitForRequests(1)
+        let staying = Task { try await sut.image(for: url) }
+        await letStartedTasksRun()
+
+        leaving.cancel()
+        await letStartedTasksRun()
+        await client.release()
+
+        #expect(try await staying.value.size == CGSize(width: 8, height: 6))
+        await #expect(throws: CancellationError.self) {
+            try await leaving.value
+        }
+        #expect(await client.requests.count == 1)
+        #expect(await client.cancelledRequestCount == 0)
+    }
+
+    @Test("an image can be requested again after its download was cancelled", .timeLimit(.minutes(1)))
+    func loadsAgainAfterCancellation() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), holdsResponses: true)
+        let sut = makeSUT(client)
+        let url = url
+        let cancelled = Task { try await sut.image(for: url) }
+        await client.waitForRequests(1)
+        cancelled.cancel()
+        _ = try? await cancelled.value
+
+        await client.release()
+        let image = try await sut.image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+        #expect(await client.requests.count == 2)
+    }
 }

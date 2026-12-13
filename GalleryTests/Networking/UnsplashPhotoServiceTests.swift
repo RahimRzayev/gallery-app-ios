@@ -73,4 +73,41 @@ struct UnsplashPhotoServiceTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Client-ID test-key")
         #expect(request.value(forHTTPHeaderField: "Accept-Version") == "v1")
     }
+
+    @Test(
+        "an HTTP failure is reported as the matching error",
+        arguments: [
+            (401, NetworkError.unauthorized),
+            (404, NetworkError.unexpectedStatus(404)),
+            (500, NetworkError.unexpectedStatus(500)),
+            (503, NetworkError.unexpectedStatus(503))
+        ]
+    )
+    func fetchPhotosReportsHTTPFailure(statusCode: Int, expected: NetworkError) async {
+        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(statusCode: statusCode), accessKey: "test-key")
+
+        await #expect(throws: expected) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("using up the hourly request quota is reported as rate limiting")
+    func fetchPhotosReportsRateLimit() async {
+        let client = HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "0"])
+        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+
+        await #expect(throws: NetworkError.rateLimited) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("a 403 with quota left is not mistaken for rate limiting")
+    func fetchPhotosKeepsOtherForbiddenResponsesApart() async {
+        let client = HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "12"])
+        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+
+        await #expect(throws: NetworkError.unexpectedStatus(403)) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
 }

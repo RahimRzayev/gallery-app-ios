@@ -14,11 +14,25 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
-        let (data, _) = try await httpClient.data(for: makePhotosRequest(page: page))
+        let (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
+        try validate(response)
 
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+    }
+
+    private func validate(_ response: HTTPURLResponse) throws {
+        switch response.statusCode {
+        case 200..<300:
+            return
+        case 401:
+            throw NetworkError.unauthorized
+        case 403 where response.value(forHTTPHeaderField: "X-Ratelimit-Remaining") == "0":
+            throw NetworkError.rateLimited
+        default:
+            throw NetworkError.unexpectedStatus(response.statusCode)
+        }
     }
 
     private func makePhotosRequest(page: Int) throws -> URLRequest {

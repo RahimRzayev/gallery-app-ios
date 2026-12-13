@@ -10,7 +10,9 @@
 		08575C2BC9563CA47484A79A /* DiskImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27817665AEA6164FBCE8FE3C /* DiskImageStore.swift */; };
 		086172A67226F60BBBAD143C /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC91A5BA8AE99D32D15916B /* Coordinator.swift */; };
 		09D02BA741000C9EEA87611D /* ImageMemoryCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90208C56B78AD9079FCAA52 /* ImageMemoryCache.swift */; };
+		0DE9F0DA3613710C0B2302C9 /* ErrorMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1701D020292050DA44DC2163 /* ErrorMessage.swift */; };
 		0F1B9680BB220A2F184CA15A /* TestImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E22E144153464FA4A490CD0 /* TestImage.swift */; };
+		277793201A3EF947F4F5ED72 /* ErrorMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36C56F54ABB282BF28EDC202 /* ErrorMessageTests.swift */; };
 		2F331A822AD5C17D72E4B465 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */; };
 		37DB82381EF352CC4E4EDC79 /* CachedImageLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD198FC3ECDDB8FBD9314F12 /* CachedImageLoaderTests.swift */; };
 		3990EB2839D0DDF9D3FE418F /* AppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB4F8C2CD472A01D0B1D222 /* AppCoordinator.swift */; };
@@ -56,6 +58,7 @@
 /* Begin PBXFileReference section */
 		0E22E144153464FA4A490CD0 /* TestImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestImage.swift; sourceTree = "<group>"; };
 		12872D65AE6A856F35F15064 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		1701D020292050DA44DC2163 /* ErrorMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorMessage.swift; sourceTree = "<group>"; };
 		18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoService.swift; sourceTree = "<group>"; };
 		1CBE0B603C92A592AC270583 /* GalleryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCoordinator.swift; sourceTree = "<group>"; };
 		20C34686C5D05AB9FC451D7F /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClient.swift; sourceTree = "<group>"; };
@@ -65,6 +68,7 @@
 		2D86B8A12C1A9DCE6CB0638D /* FavouritesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesViewController.swift; sourceTree = "<group>"; };
 		32935498CFBCC500AA6EE3EA /* DiskImageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskImageStoreTests.swift; sourceTree = "<group>"; };
 		341B2AE03A243E13B2FE384D /* HTTPClientStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClientStub.swift; sourceTree = "<group>"; };
+		36C56F54ABB282BF28EDC202 /* ErrorMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorMessageTests.swift; sourceTree = "<group>"; };
 		3C46A570FD0EF59F68240C8E /* NetworkError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkError.swift; sourceTree = "<group>"; };
 		3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		437E45450189F75B576EC2ED /* FavouritesCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesCoordinator.swift; sourceTree = "<group>"; };
@@ -121,6 +125,7 @@
 				38EE866148A1344656F5748C /* Configuration */,
 				0198F172A52A63B67537F104 /* ImageLoading */,
 				5B35DB99A5C550B60C6CFB47 /* Networking */,
+				B4A2BF5EBF92A4321B7D3559 /* Presentation */,
 				25424AB7F24144AD8C67B127 /* TestSupport.swift */,
 			);
 			path = GalleryTests;
@@ -232,6 +237,14 @@
 			path = Gallery;
 			sourceTree = "<group>";
 		};
+		761ACD5C6A0FB9DF072B864E /* Presentation */ = {
+			isa = PBXGroup;
+			children = (
+				1701D020292050DA44DC2163 /* ErrorMessage.swift */,
+			);
+			path = Presentation;
+			sourceTree = "<group>";
+		};
 		7CEA7FDC4D2912DFA6FF5700 /* Photos */ = {
 			isa = PBXGroup;
 			children = (
@@ -269,6 +282,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		B4A2BF5EBF92A4321B7D3559 /* Presentation */ = {
+			isa = PBXGroup;
+			children = (
+				36C56F54ABB282BF28EDC202 /* ErrorMessageTests.swift */,
+			);
+			path = Presentation;
+			sourceTree = "<group>";
+		};
 		D6BEA4654E3D209745EF4F4B /* Coordinator */ = {
 			isa = PBXGroup;
 			children = (
@@ -295,6 +316,7 @@
 				ACABAA66EA8F10FD2653F545 /* Models */,
 				6BF847B13D48CF38D23AD296 /* Networking */,
 				7CEA7FDC4D2912DFA6FF5700 /* Photos */,
+				761ACD5C6A0FB9DF072B864E /* Presentation */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -412,6 +434,7 @@
 				44273769B32B9D5EA2044752 /* AppCoordinatorTests.swift in Sources */,
 				37DB82381EF352CC4E4EDC79 /* CachedImageLoaderTests.swift in Sources */,
 				C18C0466B3DEB7E257158CC8 /* DiskImageStoreTests.swift in Sources */,
+				277793201A3EF947F4F5ED72 /* ErrorMessageTests.swift in Sources */,
 				A960B955DB3B39F0158ADB12 /* HTTPClientStub.swift in Sources */,
 				D31E8EFB0665961709E8FE17 /* LaunchEnvironmentTests.swift in Sources */,
 				D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */,
@@ -432,6 +455,7 @@
 				E4EFA6F390BACBE877EF1104 /* CachedImageLoader.swift in Sources */,
 				086172A67226F60BBBAD143C /* Coordinator.swift in Sources */,
 				08575C2BC9563CA47484A79A /* DiskImageStore.swift in Sources */,
+				0DE9F0DA3613710C0B2302C9 /* ErrorMessage.swift in Sources */,
 				6484FA87D5BB0C91880B5BAC /* FavouritesCoordinator.swift in Sources */,
 				3BF049E197908BAA59050061 /* FavouritesViewController.swift in Sources */,
 				A6A2347C7AE390385DB211CD /* GalleryCoordinator.swift in Sources */,

@@ -31,6 +31,7 @@
 		B1F4B45A4261C08886A68FBF /* URLSessionHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9F04D908FB313FA16DF7C24 /* URLSessionHTTPClient.swift */; };
 		B8DE3A5F46A45C45CC1CD34F /* PhotoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E533D5F428EB35ABF5278C3 /* PhotoService.swift */; };
 		BFE8C61DE2E0970FAA259B49 /* GalleryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E49DE5B43AC43E84F5519F /* GalleryViewController.swift */; };
+		C18C0466B3DEB7E257158CC8 /* DiskImageStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32935498CFBCC500AA6EE3EA /* DiskImageStoreTests.swift */; };
 		CB3E6CA005D4578BAC51D2DA /* ImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC31923F9430767E2C408847 /* ImageLoader.swift */; };
 		D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C3BDCB19FDC6FF407E0286 /* PhotoFixtures.swift */; };
 		E39441B7B8A75620A962D206 /* Photo.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3182797CDE4C9378D3F7334 /* Photo.swift */; };
@@ -57,6 +58,7 @@
 		27817665AEA6164FBCE8FE3C /* DiskImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskImageStore.swift; sourceTree = "<group>"; };
 		2CB4F8C2CD472A01D0B1D222 /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
 		2D86B8A12C1A9DCE6CB0638D /* FavouritesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesViewController.swift; sourceTree = "<group>"; };
+		32935498CFBCC500AA6EE3EA /* DiskImageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskImageStoreTests.swift; sourceTree = "<group>"; };
 		341B2AE03A243E13B2FE384D /* HTTPClientStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClientStub.swift; sourceTree = "<group>"; };
 		3C46A570FD0EF59F68240C8E /* NetworkError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkError.swift; sourceTree = "<group>"; };
 		3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
@@ -89,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				BD198FC3ECDDB8FBD9314F12 /* CachedImageLoaderTests.swift */,
+				32935498CFBCC500AA6EE3EA /* DiskImageStoreTests.swift */,
 				0E22E144153464FA4A490CD0 /* TestImage.swift */,
 			);
 			path = ImageLoading;
@@ -396,6 +399,7 @@
 				F4C688651ED701BF739844BD /* AppConfigurationTests.swift in Sources */,
 				44273769B32B9D5EA2044752 /* AppCoordinatorTests.swift in Sources */,
 				37DB82381EF352CC4E4EDC79 /* CachedImageLoaderTests.swift in Sources */,
+				C18C0466B3DEB7E257158CC8 /* DiskImageStoreTests.swift in Sources */,
 				A960B955DB3B39F0158ADB12 /* HTTPClientStub.swift in Sources */,
 				D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */,
 				0F1B9680BB220A2F184CA15A /* TestImage.swift in Sources */,

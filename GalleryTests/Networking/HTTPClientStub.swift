@@ -5,10 +5,10 @@ import Foundation
 actor HTTPClientStub: HTTPClient {
     private(set) var requests: [URLRequest] = []
 
-    private let statusCode: Int
+    private var statusCode: Int
     private let headers: [String: String]
-    private let body: Data
-    private let error: (any Error)?
+    private var body: Data
+    private var error: (any Error)?
     private let delay: Duration?
 
     init(
@@ -23,6 +23,13 @@ actor HTTPClientStub: HTTPClient {
         self.body = body
         self.error = error
         self.delay = delay
+    }
+
+    /// Changes the canned answer, for tests where the network recovers or breaks part-way through.
+    func respond(statusCode: Int = 200, body: Data = Data(), error: (any Error)? = nil) {
+        self.statusCode = statusCode
+        self.body = body
+        self.error = error
     }
 
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {

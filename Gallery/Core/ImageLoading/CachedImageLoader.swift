@@ -36,8 +36,17 @@ actor CachedImageLoader: ImageLoader {
             return image
         }
 
-        let (data, _) = try await httpClient.data(for: URLRequest(url: url))
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await httpClient.data(for: URLRequest(url: url))
+        } catch {
+            throw NetworkError.translating(error)
+        }
 
+        guard (200..<300).contains(response.statusCode) else {
+            throw NetworkError.unexpectedStatus(response.statusCode)
+        }
         guard let image = UIImage(data: data) else {
             throw NetworkError.decodingFailed
         }

@@ -80,4 +80,58 @@ final class CachedImageLoaderTests {
 
         #expect(await client.requests.count == 1)
     }
+
+    @Test("an error status is reported and its body is never shown as an image")
+    func reportsErrorStatus() async {
+        let client = HTTPClientStub(statusCode: 404, body: TestImage.pngData(width: 8, height: 6))
+        let sut = makeSUT(client)
+
+        await #expect(throws: NetworkError.unexpectedStatus(404)) {
+            try await sut.image(for: url)
+        }
+    }
+
+    @Test("bytes that are not an image are reported as a decoding failure")
+    func reportsUndecodableData() async {
+        let sut = makeSUT(HTTPClientStub(body: Data("not an image".utf8)))
+
+        await #expect(throws: NetworkError.decodingFailed) {
+            try await sut.image(for: url)
+        }
+    }
+
+    @Test("a connection failure is reported in the app's own terms")
+    func reportsConnectionFailure() async {
+        let sut = makeSUT(HTTPClientStub(error: URLError(.notConnectedToInternet)))
+
+        await #expect(throws: NetworkError.offline) {
+            try await sut.image(for: url)
+        }
+    }
+
+    @Test("a failed load is not remembered, so trying again can succeed")
+    func retriesAfterFailure() async throws {
+        let client = HTTPClientStub(error: URLError(.timedOut))
+        let sut = makeSUT(client)
+        await #expect(throws: NetworkError.transport(.timedOut)) {
+            try await sut.image(for: url)
+        }
+
+        await client.respond(body: TestImage.pngData(width: 8, height: 6))
+        let image = try await sut.image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("an error response is not saved to disk as if it were the image")
+    func doesNotStoreErrorResponses() async throws {
+        let failing = makeSUT(HTTPClientStub(statusCode: 500, body: TestImage.pngData(width: 1, height: 1)))
+        _ = try? await failing.image(for: url)
+
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))
+        let image = try await makeSUT(client).image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+        #expect(await client.requests.count == 1)
+    }
 }

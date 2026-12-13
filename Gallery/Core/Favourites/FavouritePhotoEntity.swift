@@ -22,22 +22,27 @@ final class FavouritePhotoEntity: NSManagedObject {
     /// When the photo became a favourite.
     @NSManaged var addedAt: Date
 
+    /// The entity's name in `Gallery.xcdatamodeld`.
+    private static let entityName = "FavouritePhoto"
+    /// The name of the `id` attribute, checked by the compiler.
+    static let idKey = #keyPath(FavouritePhotoEntity.id)
+
     static func request() -> NSFetchRequest<FavouritePhotoEntity> {
-        NSFetchRequest(entityName: "FavouritePhoto")
+        NSFetchRequest(entityName: entityName)
     }
 
-    /// A request for the photo ids alone, each as a dictionary with the key `id`. No photo is loaded.
+    /// A request for the photo ids alone, each as a dictionary with the key `idKey`. No photo is loaded.
     static func idsRequest() -> NSFetchRequest<NSDictionary> {
-        let request = NSFetchRequest<NSDictionary>(entityName: "FavouritePhoto")
+        let request = NSFetchRequest<NSDictionary>(entityName: entityName)
         request.resultType = .dictionaryResultType
-        request.propertiesToFetch = ["id"]
+        request.propertiesToFetch = [idKey]
         return request
     }
 
     /// A request for the favourite with this photo id.
     static func request(id: Photo.ID) -> NSFetchRequest<FavouritePhotoEntity> {
         let request = request()
-        request.predicate = NSPredicate(format: "id == %@", id)
+        request.predicate = NSPredicate(format: "%K == %@", idKey, id)
         return request
     }
 }

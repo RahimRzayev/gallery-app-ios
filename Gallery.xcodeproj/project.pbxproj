@@ -8,15 +8,27 @@
 
 /* Begin PBXBuildFile section */
 		086172A67226F60BBBAD143C /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC91A5BA8AE99D32D15916B /* Coordinator.swift */; };
+		2F331A822AD5C17D72E4B465 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */; };
 		3990EB2839D0DDF9D3FE418F /* AppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB4F8C2CD472A01D0B1D222 /* AppCoordinator.swift */; };
 		3BF049E197908BAA59050061 /* FavouritesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D86B8A12C1A9DCE6CB0638D /* FavouritesViewController.swift */; };
+		3DA72D7DA4B73BF774446502 /* UnsplashPhotoDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C9D1A7960737FA004DE12D8 /* UnsplashPhotoDTO.swift */; };
+		40C84A8B7C68B32C4EFC52E4 /* UnsplashPhotoServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3101CB1EC40A32F927CD294 /* UnsplashPhotoServiceTests.swift */; };
+		44273769B32B9D5EA2044752 /* AppCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9384767429AC1EB2372ABB2D /* AppCoordinatorTests.swift */; };
 		46D60975A7F1662791B0536A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D27C41136D127D2990A8025 /* Assets.xcassets */; };
 		5970CB569EE86CF24D2F2617 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA22B9EB492E2FA20A503C9C /* AppDelegate.swift */; };
 		6484FA87D5BB0C91880B5BAC /* FavouritesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 437E45450189F75B576EC2ED /* FavouritesCoordinator.swift */; };
-		8DACA555B5889276BEB661D5 /* AppCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D29538B51FA13A4CC0E78C /* AppCoordinatorTests.swift */; };
+		71AC0A499B06185B8ED0B79B /* NetworkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C46A570FD0EF59F68240C8E /* NetworkError.swift */; };
+		A52FE0407AC1A22E6BD0397C /* HTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C34686C5D05AB9FC451D7F /* HTTPClient.swift */; };
 		A6A2347C7AE390385DB211CD /* GalleryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CBE0B603C92A592AC270583 /* GalleryCoordinator.swift */; };
+		A7E5CBD0D9A39911AC5E6F02 /* UnsplashPhotoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */; };
+		A960B955DB3B39F0158ADB12 /* HTTPClientStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 341B2AE03A243E13B2FE384D /* HTTPClientStub.swift */; };
 		B12429B731DA35B229DE46FB /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538877DF96FAE06D66905300 /* SceneDelegate.swift */; };
+		B1F4B45A4261C08886A68FBF /* URLSessionHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9F04D908FB313FA16DF7C24 /* URLSessionHTTPClient.swift */; };
+		B8DE3A5F46A45C45CC1CD34F /* PhotoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E533D5F428EB35ABF5278C3 /* PhotoService.swift */; };
 		BFE8C61DE2E0970FAA259B49 /* GalleryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E49DE5B43AC43E84F5519F /* GalleryViewController.swift */; };
+		D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C3BDCB19FDC6FF407E0286 /* PhotoFixtures.swift */; };
+		E39441B7B8A75620A962D206 /* Photo.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3182797CDE4C9378D3F7334 /* Photo.swift */; };
+		F4C688651ED701BF739844BD /* AppConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2F31AFAEEE63EA29BEA59 /* AppConfigurationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,17 +43,29 @@
 
 /* Begin PBXFileReference section */
 		12872D65AE6A856F35F15064 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoService.swift; sourceTree = "<group>"; };
 		1CBE0B603C92A592AC270583 /* GalleryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCoordinator.swift; sourceTree = "<group>"; };
+		20C34686C5D05AB9FC451D7F /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClient.swift; sourceTree = "<group>"; };
 		2CB4F8C2CD472A01D0B1D222 /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
 		2D86B8A12C1A9DCE6CB0638D /* FavouritesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesViewController.swift; sourceTree = "<group>"; };
+		341B2AE03A243E13B2FE384D /* HTTPClientStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClientStub.swift; sourceTree = "<group>"; };
+		3C46A570FD0EF59F68240C8E /* NetworkError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkError.swift; sourceTree = "<group>"; };
+		3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		437E45450189F75B576EC2ED /* FavouritesCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesCoordinator.swift; sourceTree = "<group>"; };
 		538877DF96FAE06D66905300 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		57C3BDCB19FDC6FF407E0286 /* PhotoFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoFixtures.swift; sourceTree = "<group>"; };
 		6D27C41136D127D2990A8025 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		84F2F31AFAEEE63EA29BEA59 /* AppConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigurationTests.swift; sourceTree = "<group>"; };
 		856B6B02DFD606C960F3CBB0 /* Gallery.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Gallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8E533D5F428EB35ABF5278C3 /* PhotoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoService.swift; sourceTree = "<group>"; };
+		9384767429AC1EB2372ABB2D /* AppCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinatorTests.swift; sourceTree = "<group>"; };
+		9C9D1A7960737FA004DE12D8 /* UnsplashPhotoDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoDTO.swift; sourceTree = "<group>"; };
+		A3101CB1EC40A32F927CD294 /* UnsplashPhotoServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoServiceTests.swift; sourceTree = "<group>"; };
 		B109DC42A4E1927ECF02DE3D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B8E63022270BC23DB3B0B08C /* GalleryTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBC91A5BA8AE99D32D15916B /* Coordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coordinator.swift; sourceTree = "<group>"; };
-		D1D29538B51FA13A4CC0E78C /* AppCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinatorTests.swift; sourceTree = "<group>"; };
+		D3182797CDE4C9378D3F7334 /* Photo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photo.swift; sourceTree = "<group>"; };
+		D9F04D908FB313FA16DF7C24 /* URLSessionHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLSessionHTTPClient.swift; sourceTree = "<group>"; };
 		F6E49DE5B43AC43E84F5519F /* GalleryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryViewController.swift; sourceTree = "<group>"; };
 		FA22B9EB492E2FA20A503C9C /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -59,7 +83,9 @@
 		1D1E3E471434EF7088C8FB8D /* GalleryTests */ = {
 			isa = PBXGroup;
 			children = (
-				D1D29538B51FA13A4CC0E78C /* AppCoordinatorTests.swift */,
+				B3CB1DD109668A6DBAD9FC92 /* App */,
+				38EE866148A1344656F5748C /* Configuration */,
+				5B35DB99A5C550B60C6CFB47 /* Networking */,
 			);
 			path = GalleryTests;
 			sourceTree = "<group>";
@@ -71,6 +97,14 @@
 				B8E63022270BC23DB3B0B08C /* GalleryTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		38EE866148A1344656F5748C /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				84F2F31AFAEEE63EA29BEA59 /* AppConfigurationTests.swift */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 		3D366F541FEA12E9D59FB83C /* Features */ = {
@@ -99,6 +133,16 @@
 			path = Gallery;
 			sourceTree = "<group>";
 		};
+		5B35DB99A5C550B60C6CFB47 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				341B2AE03A243E13B2FE384D /* HTTPClientStub.swift */,
+				57C3BDCB19FDC6FF407E0286 /* PhotoFixtures.swift */,
+				A3101CB1EC40A32F927CD294 /* UnsplashPhotoServiceTests.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
 		5EB9C5A3515DC081DB5D03FB = {
 			isa = PBXGroup;
 			children = (
@@ -119,6 +163,16 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		6BF847B13D48CF38D23AD296 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				20C34686C5D05AB9FC451D7F /* HTTPClient.swift */,
+				3C46A570FD0EF59F68240C8E /* NetworkError.swift */,
+				D9F04D908FB313FA16DF7C24 /* URLSessionHTTPClient.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
 		733A601112EAA994CBC8420A /* Gallery */ = {
 			isa = PBXGroup;
 			children = (
@@ -130,6 +184,16 @@
 			path = Gallery;
 			sourceTree = "<group>";
 		};
+		7CEA7FDC4D2912DFA6FF5700 /* Photos */ = {
+			isa = PBXGroup;
+			children = (
+				8E533D5F428EB35ABF5278C3 /* PhotoService.swift */,
+				9C9D1A7960737FA004DE12D8 /* UnsplashPhotoDTO.swift */,
+				18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */,
+			);
+			path = Photos;
+			sourceTree = "<group>";
+		};
 		7E115C05965CA536A67AB0F5 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -137,6 +201,22 @@
 				B109DC42A4E1927ECF02DE3D /* Info.plist */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		ACABAA66EA8F10FD2653F545 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D3182797CDE4C9378D3F7334 /* Photo.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		B3CB1DD109668A6DBAD9FC92 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9384767429AC1EB2372ABB2D /* AppCoordinatorTests.swift */,
+			);
+			path = App;
 			sourceTree = "<group>";
 		};
 		D6BEA4654E3D209745EF4F4B /* Coordinator */ = {
@@ -147,10 +227,22 @@
 			path = Coordinator;
 			sourceTree = "<group>";
 		};
+		E4E671DC9E826BC7C32442BA /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				3C8F5378CC019C60B6280EB0 /* AppConfiguration.swift */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
 		FDFC40D0666CABA496FF67A2 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				E4E671DC9E826BC7C32442BA /* Configuration */,
 				D6BEA4654E3D209745EF4F4B /* Coordinator */,
+				ACABAA66EA8F10FD2653F545 /* Models */,
+				6BF847B13D48CF38D23AD296 /* Networking */,
+				7CEA7FDC4D2912DFA6FF5700 /* Photos */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -264,7 +356,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8DACA555B5889276BEB661D5 /* AppCoordinatorTests.swift in Sources */,
+				F4C688651ED701BF739844BD /* AppConfigurationTests.swift in Sources */,
+				44273769B32B9D5EA2044752 /* AppCoordinatorTests.swift in Sources */,
+				A960B955DB3B39F0158ADB12 /* HTTPClientStub.swift in Sources */,
+				D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */,
+				40C84A8B7C68B32C4EFC52E4 /* UnsplashPhotoServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,6 +368,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2F331A822AD5C17D72E4B465 /* AppConfiguration.swift in Sources */,
 				3990EB2839D0DDF9D3FE418F /* AppCoordinator.swift in Sources */,
 				5970CB569EE86CF24D2F2617 /* AppDelegate.swift in Sources */,
 				086172A67226F60BBBAD143C /* Coordinator.swift in Sources */,
@@ -279,7 +376,14 @@
 				3BF049E197908BAA59050061 /* FavouritesViewController.swift in Sources */,
 				A6A2347C7AE390385DB211CD /* GalleryCoordinator.swift in Sources */,
 				BFE8C61DE2E0970FAA259B49 /* GalleryViewController.swift in Sources */,
+				A52FE0407AC1A22E6BD0397C /* HTTPClient.swift in Sources */,
+				71AC0A499B06185B8ED0B79B /* NetworkError.swift in Sources */,
+				E39441B7B8A75620A962D206 /* Photo.swift in Sources */,
+				B8DE3A5F46A45C45CC1CD34F /* PhotoService.swift in Sources */,
 				B12429B731DA35B229DE46FB /* SceneDelegate.swift in Sources */,
+				B1F4B45A4261C08886A68FBF /* URLSessionHTTPClient.swift in Sources */,
+				3DA72D7DA4B73BF774446502 /* UnsplashPhotoDTO.swift in Sources */,
+				A7E5CBD0D9A39911AC5E6F02 /* UnsplashPhotoService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

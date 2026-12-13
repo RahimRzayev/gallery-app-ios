@@ -19,7 +19,7 @@ struct UIColorHexTests {
 
     @Test(
         "text that is not a six-digit hex colour gives no colour",
-        arguments: ["", "#fff", "#gggggg", "#ff8000ff", "red"]
+        arguments: ["", "#fff", "#gggggg", "#ff8000ff", "red", "#+12345", "#-12345", "ff8000"]
     )
     func rejectsOtherText(text: String) {
         #expect(UIColor(hexString: text) == nil)

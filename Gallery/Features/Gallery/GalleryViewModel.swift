@@ -8,8 +8,14 @@ final class GalleryViewModel {
 
     @Published private(set) var state = GalleryViewState()
 
+    /// Reasons a refresh failed while photos stayed on screen. Each is to be shown once, then forgotten.
+    var refreshFailures: AnyPublisher<ErrorMessage, Never> { refreshFailureSubject.eraseToAnyPublisher() }
+
+    private let refreshFailureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let photoService: any PhotoService
     private var nextPageNumber = 1
+    /// Goes up each time the list is replaced, so a page requested for an earlier list can be recognised.
+    private var listGeneration = 0
     /// Ids already in the list. The feed shifts while it is being read, so a later page can repeat a photo.
     private var shownIDs: Set<Photo.ID> = []
 
@@ -22,14 +28,34 @@ final class GalleryViewModel {
         state.content = .loading
 
         do {
-            let photos = try await photoService.fetchPhotos(page: 1)
-            shownIDs = []
-            let newPhotos = removingShownPhotos(from: photos)
-            state.content = newPhotos.isEmpty ? .empty : .photos(newPhotos)
-            nextPageNumber = 2
+            startList(with: try await photoService.fetchPhotos(page: 1))
         } catch {
             state.content = .failed(ErrorMessage(error: error))
         }
+    }
+
+    /// Replaces the list with the current first page. The photos on screen stay until it arrives,
+    /// and stay for good if it does not.
+    func refresh() async {
+        do {
+            startList(with: try await photoService.fetchPhotos(page: 1))
+        } catch {
+            let message = ErrorMessage(error: error)
+            if state.photos.isEmpty {
+                state.content = .failed(message)
+            } else {
+                refreshFailureSubject.send(message)
+            }
+        }
+    }
+
+    private func startList(with firstPage: [Photo]) {
+        listGeneration += 1
+        shownIDs = []
+        let photos = removingShownPhotos(from: firstPage)
+        state.content = photos.isEmpty ? .empty : .photos(photos)
+        state.nextPage = .idle
+        nextPageNumber = 2
     }
 
     /// Call when the photo at `displayedIndex` comes on screen.
@@ -54,18 +80,27 @@ final class GalleryViewModel {
     private func loadNextPage() async {
         // Set before the first `await`, so a second call made meanwhile finds a page already loading.
         state.nextPage = .loading
+        let requestedPage = nextPageNumber
+        let requestedGeneration = listGeneration
 
+        let result: Result<[Photo], any Error>
         do {
-            let photos = try await photoService.fetchPhotos(page: nextPageNumber)
-            guard !photos.isEmpty else {
-                state.nextPage = .finished
-                return
-            }
-
-            state.content = .photos(state.photos + removingShownPhotos(from: photos))
-            nextPageNumber += 1
-            state.nextPage = .idle
+            result = .success(try await photoService.fetchPhotos(page: requestedPage))
         } catch {
+            result = .failure(error)
+        }
+
+        // The list was replaced while this page was on its way: the page belongs to the old list.
+        guard requestedGeneration == listGeneration else { return }
+
+        switch result {
+        case .success(let photos) where photos.isEmpty:
+            state.nextPage = .finished
+        case .success(let photos):
+            state.content = .photos(state.photos + removingShownPhotos(from: photos))
+            nextPageNumber = requestedPage + 1
+            state.nextPage = .idle
+        case .failure(let error):
             state.nextPage = .failed(ErrorMessage(error: error))
         }
     }

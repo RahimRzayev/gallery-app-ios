@@ -12,7 +12,11 @@ struct AppCoordinatorTests {
     init() {
         sut = AppCoordinator(
             window: window,
-            dependencies: AppDependencies(photoService: PhotoServiceStub(), imageLoader: ImageLoaderStub())
+            dependencies: AppDependencies(
+                photoService: PhotoServiceStub(),
+                imageLoader: ImageLoaderStub(),
+                favouritesRepository: InMemoryFavouritesRepository()
+            )
         )
         sut.start()
     }

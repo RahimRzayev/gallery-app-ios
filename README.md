@@ -74,7 +74,13 @@ MVVM + Coordinator, built with programmatic UIKit.
     - Requests for one image share a single download; the download is cancelled once every caller waiting for it has cancelled, so cells scrolled off screen stop using the network.
     - An image already in memory is returned synchronously, so reused cells do not flash a placeholder.
     - Images are decoded off the main thread; memory is bounded by decoded size and the disk folder is trimmed least-recently-used first.
-  - Favourites storage — _coming_
+  - `FavouritesRepository` keeps the photos a person marked as favourites. `CoreDataFavouritesRepository` implements it with Core Data.
+    - Each favourite is stored as a full copy of the photo's details (texts, sizes, image addresses, author), so the list needs no request to Unsplash. The pictures themselves are not in the database: they come from the image cache, which the system may clear, so offline an old favourite can show only its placeholder colour.
+    - The rest of the app only ever sees `Photo` values; managed objects never leave the repository.
+    - All work runs on one background context, so the main thread is never blocked and two changes cannot interleave.
+    - A photo's id is unique in the database itself. Adding a favourite again keeps the stored one, with the date it was first added.
+    - The database opens in the background at launch. If it cannot be opened, every call reports the error; the app does not crash.
+    - The database file lives in Application Support: the system does not clear it to free space, and it is part of the device backup.
 
 A fuller overview and the reasons behind each decision — _coming_
 
@@ -87,7 +93,7 @@ _Coming: assumptions made and features added beyond the brief._
 ```
 Gallery/
   App/          App entry point, scene lifecycle, root coordinator, dependencies
-  Core/         Code shared between features: models, networking, photo service, image loading, error messages, configuration
+  Core/         Code shared between features: models, networking, photo service, image loading, favourites storage, error messages, configuration
   Features/     One folder per screen flow
   Resources/    Assets and Info.plist
 GalleryTests/   Unit tests (Swift Testing)

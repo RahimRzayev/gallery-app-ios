@@ -5,10 +5,12 @@ import Foundation
 struct AppDependencies: Sendable {
     let photoService: any PhotoService
     let imageLoader: any ImageLoader
+    let favouritesRepository: any FavouritesRepository
 }
 
 extension AppDependencies {
-    /// The real services: Unsplash over the network, images cached in the caches folder.
+    /// The real services: Unsplash over the network, images cached in the caches folder,
+    /// favourites in a database in Application Support.
     static func live() -> AppDependencies {
         let accessKey = try? AppConfiguration.load().unsplashAccessKey
 
@@ -29,6 +31,11 @@ extension AppDependencies {
             imageLoader: CachedImageLoader(
                 httpClient: URLSessionHTTPClient(session: URLSession(configuration: imageSessionConfiguration)),
                 diskStore: imageStore
+            ),
+            // Application Support, not Caches: favourites are the person's own data. The system never
+            // clears this folder to free space, and it is part of the device backup.
+            favouritesRepository: CoreDataFavouritesRepository(
+                storeURL: URL.applicationSupportDirectory.appending(path: "Gallery.sqlite")
             )
         )
     }

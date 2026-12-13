@@ -21,6 +21,9 @@ struct PhotoDetailContent: Equatable {
 /// What one page of the detail screen needs.
 @MainActor
 protocol PhotoDetailViewModeling: AnyObject {
+    /// The photo this page is about.
+    var photo: Photo { get }
+
     var content: PhotoDetailContent { get }
 
     /// Whether the photo is a favourite: the current answer at once, then every change.
@@ -33,6 +36,7 @@ protocol PhotoDetailViewModeling: AnyObject {
 /// Describes one photo for the detail page and connects its heart to the favourites.
 @MainActor
 final class PhotoDetailViewModel: PhotoDetailViewModeling {
+    let photo: Photo
     let content: PhotoDetailContent
 
     var isFavouritePublisher: AnyPublisher<Bool, Never> {
@@ -42,7 +46,6 @@ final class PhotoDetailViewModel: PhotoDetailViewModeling {
             .eraseToAnyPublisher()
     }
 
-    private let photo: Photo
     private let favouritesStore: any FavouritesStoring
 
     init(photo: Photo, favouritesStore: any FavouritesStoring) {

@@ -16,13 +16,6 @@ struct GalleryViewControllerTests {
         return sut
     }
 
-    /// The screen starts its own loading, so a test waits for the result to show. Each test carries a time limit.
-    private func waitUntil(_ condition: () -> Bool) async {
-        while !condition() {
-            await Task.yield()
-        }
-    }
-
     private func unavailableText(of sut: GalleryViewController) -> String? {
         (sut.contentUnavailableConfiguration as? UIContentUnavailableConfiguration)?.text
     }

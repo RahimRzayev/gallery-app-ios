@@ -1,0 +1,158 @@
+@testable import Gallery
+import Testing
+import UIKit
+
+/// Checks that the page is wired to its view model and to the image loader.
+@MainActor
+@Suite("PhotoDetailViewController")
+struct PhotoDetailViewControllerTests {
+    private let photo = Photo(
+        id: "1",
+        title: "a lighthouse at dusk",
+        description: "Taken on the north coast.",
+        size: Photo.PixelSize(width: 4000, height: 3000),
+        placeholderColorHex: "#808080",
+        imageURLs: Photo.sample(id: "1").imageURLs,
+        author: Photo.Author(name: "Ada Lovelace", username: "ada"),
+        likes: 0
+    )
+    private let repository = InMemoryFavouritesRepository()
+
+    private func makeSUT(
+        _ photo: Photo,
+        store: FavouritesStore? = nil,
+        imageLoader: ImageLoaderStub = ImageLoaderStub()
+    ) -> PhotoDetailViewController {
+        let store = store ?? FavouritesStore(repository: repository)
+        let sut = PhotoDetailViewController(
+            viewModel: PhotoDetailViewModel(photo: photo, favouritesStore: store),
+            imageLoader: imageLoader
+        )
+        sut.loadViewIfNeeded()
+        return sut
+    }
+
+    private func tapHeart(of sut: PhotoDetailViewController) {
+        sut.favouriteButton.sendActions(for: .primaryActionTriggered)
+    }
+
+    @Test("the page shows the photo's title, its author and its description")
+    func showsTexts() {
+        let sut = makeSUT(photo)
+
+        #expect(sut.titleLabel.text == "A lighthouse at dusk")
+        #expect(sut.subtitleLabel.text == "by Ada Lovelace")
+        #expect(sut.descriptionLabel.text == "Taken on the north coast.")
+        #expect(sut.imageView.accessibilityLabel == "A lighthouse at dusk")
+    }
+
+    @Test("a photo without a title or a description leaves their places out")
+    func hidesMissingTexts() {
+        let sample = Photo.sample(id: "1")
+        let bare = Photo(
+            id: "1",
+            title: nil,
+            description: nil,
+            size: sample.size,
+            placeholderColorHex: nil,
+            imageURLs: sample.imageURLs,
+            author: sample.author,
+            likes: 0
+        )
+
+        let sut = makeSUT(bare)
+
+        #expect(sut.titleLabel.isHidden)
+        #expect(sut.descriptionLabel.isHidden)
+        #expect(sut.imageView.accessibilityLabel == "Photo")
+    }
+
+    @Test("the heart is filled for a photo that is a favourite already")
+    func showsStoredFavourite() async {
+        let store = FavouritesStore(repository: InMemoryFavouritesRepository(photos: [photo]))
+        await store.load()
+
+        let sut = makeSUT(photo, store: store)
+
+        #expect(sut.favouriteButton.isSelected)
+    }
+
+    @Test("tapping the heart makes the photo a favourite, and tapping again undoes it", .timeLimit(.minutes(1)))
+    func heartTogglesFavourite() async throws {
+        let sut = makeSUT(photo)
+
+        tapHeart(of: sut)
+        await waitUntil { sut.favouriteButton.isSelected }
+        await repository.waitForCalls(1)
+        #expect(try await repository.favouriteIDs() == ["1"])
+
+        tapHeart(of: sut)
+        await waitUntil { !sut.favouriteButton.isSelected }
+        await repository.waitForCalls(3)
+        #expect(try await repository.favouriteIDs().isEmpty)
+    }
+
+    @Test("a heart tapped just before the page goes away is still saved", .timeLimit(.minutes(1)))
+    func savesAfterThePageHasGone() async throws {
+        await repository.hold()
+        var sut: PhotoDetailViewController? = makeSUT(photo)
+        weak var page = sut
+        if let sut {
+            tapHeart(of: sut)
+        }
+        await repository.waitForCalls()
+
+        sut = nil
+        #expect(page == nil, "the page is gone while its save is still on the way")
+        await repository.release()
+        await letStartedTasksRun()
+
+        #expect(await repository.calls == [.add("1")])
+        #expect(try await repository.favouriteIDs() == ["1"])
+    }
+
+    @Test("the grid's picture is there at once, then the detail-sized one replaces it", .timeLimit(.minutes(1)))
+    func showsPreviewThenFullImage() async {
+        let preview = UIImage.solid(.red)
+        let fullImage = UIImage.solid(.blue)
+        let sut = makeSUT(photo, imageLoader: ImageLoaderStub(
+            cachedImages: [photo.imageURLs.small: preview],
+            loadedImages: [photo.imageURLs.regular: fullImage]
+        ))
+
+        #expect(sut.imageView.image === preview)
+        await waitUntil { sut.imageView.image === fullImage }
+        #expect(sut.imageFailureView.isHidden)
+    }
+
+    @Test("a detail-sized picture that is in memory already is shown without loading")
+    func showsCachedFullImage() {
+        let fullImage = UIImage.solid(.blue)
+
+        let sut = makeSUT(photo, imageLoader: ImageLoaderStub(cachedImages: [photo.imageURLs.regular: fullImage]))
+
+        #expect(sut.imageView.image === fullImage)
+    }
+
+    @Test("when the detail-sized picture cannot load, the smaller one is shown instead", .timeLimit(.minutes(1)))
+    func fallsBackToTheSmallerPicture() async {
+        let preview = UIImage.solid(.red)
+        let sut = makeSUT(photo, imageLoader: ImageLoaderStub(
+            loadedImages: [photo.imageURLs.small: preview],
+            failsUnlistedURLs: true
+        ))
+
+        await waitUntil { sut.imageView.image === preview }
+
+        #expect(sut.imageFailureView.isHidden)
+    }
+
+    @Test("when no picture can be loaded, the page says so and offers another try", .timeLimit(.minutes(1)))
+    func explainsAMissingPicture() async {
+        let sut = makeSUT(photo, imageLoader: ImageLoaderStub(failsUnlistedURLs: true))
+
+        await waitUntil { !sut.imageFailureView.isHidden }
+
+        #expect(sut.imageView.image == nil)
+    }
+}

@@ -7,19 +7,24 @@ import Foundation
 actor DiskImageStore {
     private let directory: URL
     private let byteLimit: Int
+    private let now: @Sendable () -> Date
     private let fileManager = FileManager()
 
-    init(directory: URL, byteLimit: Int = 200 * 1024 * 1024) {
+    /// - Parameters:
+    ///   - byteLimit: Size the folder is cut back to by `trim()`.
+    ///   - now: The current time. Injected so tests can control which file counts as older.
+    init(directory: URL, byteLimit: Int = 200 * 1024 * 1024, now: @escaping @Sendable () -> Date = { Date() }) {
         self.directory = directory
         self.byteLimit = byteLimit
+        self.now = now
     }
 
-    /// Deletes the oldest files until the folder fits its size limit. Meant to run once per launch.
+    /// Deletes the least recently used files until the folder fits its size limit. Meant to run once per launch.
     func trim() {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
         let files = (try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))) ?? []
 
-        let oldestFirst = files
+        let leastRecentlyUsedFirst = files
             .compactMap { file -> StoredFile? in
                 guard
                     let values = try? file.resourceValues(forKeys: keys),
@@ -30,22 +35,36 @@ actor DiskImageStore {
             }
             .sorted { $0.modified < $1.modified }
 
-        var totalSize = oldestFirst.reduce(0) { $0 + $1.size }
-        for file in oldestFirst where totalSize > byteLimit {
-            try? fileManager.removeItem(at: file.url)
-            totalSize -= file.size
+        var totalSize = leastRecentlyUsedFirst.reduce(0) { $0 + $1.size }
+        for file in leastRecentlyUsedFirst where totalSize > byteLimit {
+            // Only count the space as freed when the file is really gone.
+            if (try? fileManager.removeItem(at: file.url)) != nil {
+                totalSize -= file.size
+            }
         }
     }
 
     /// The stored bytes for `url`, or `nil` when nothing was stored for it.
+    /// Reading counts as use: the file is stamped with the current time, so `trim()` keeps it longer.
     func data(for url: URL) -> Data? {
-        try? Data(contentsOf: fileURL(for: url))
+        let file = fileURL(for: url)
+        guard let data = try? Data(contentsOf: file) else { return nil }
+
+        markAsUsed(file)
+        return data
     }
 
     /// Stores `data` for `url`. Storing is best effort: a full disk must not fail an image load.
     func store(_ data: Data, for url: URL) {
         try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? data.write(to: fileURL(for: url), options: .atomic)
+        let file = fileURL(for: url)
+        try? data.write(to: file, options: .atomic)
+        markAsUsed(file)
+    }
+
+    /// The file's modification date doubles as its "last used" time.
+    private func markAsUsed(_ file: URL) {
+        try? fileManager.setAttributes([.modificationDate: now()], ofItemAtPath: file.path)
     }
 
     private struct StoredFile {

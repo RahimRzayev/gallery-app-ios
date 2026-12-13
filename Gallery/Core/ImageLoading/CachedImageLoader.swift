@@ -93,13 +93,7 @@ actor CachedImageLoader: ImageLoader {
             return image
         }
 
-        let data: Data
-        let response: HTTPURLResponse
-        do {
-            (data, response) = try await httpClient.data(for: URLRequest(url: url))
-        } catch {
-            throw NetworkError.translating(error)
-        }
+        let (data, response) = try await httpClient.translatedData(for: URLRequest(url: url))
 
         guard (200..<300).contains(response.statusCode) else {
             throw NetworkError.unexpectedStatus(response.statusCode)

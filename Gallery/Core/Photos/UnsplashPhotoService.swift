@@ -14,14 +14,7 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
-        let data: Data
-        let response: HTTPURLResponse
-        do {
-            (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
-        } catch {
-            throw NetworkError.translating(error)
-        }
-
+        let (data, response) = try await httpClient.translatedData(for: makePhotosRequest(page: page))
         try validate(response, body: data)
 
         do {
@@ -66,7 +59,7 @@ struct UnsplashPhotoService: PhotoService {
         ]
 
         guard let url = components.url else {
-            throw URLError(.badURL)
+            throw NetworkError.transport(.badURL)
         }
 
         var request = URLRequest(url: url)

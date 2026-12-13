@@ -6,3 +6,15 @@ import Foundation
 protocol HTTPClient: Sendable {
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
+
+extension HTTPClient {
+    /// Sends the request and reports any failure as `NetworkError` or cancellation,
+    /// so every service built on a client speaks the same error language.
+    func translatedData(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        do {
+            return try await data(for: request)
+        } catch {
+            throw NetworkError.translating(error)
+        }
+    }
+}

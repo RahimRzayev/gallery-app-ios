@@ -30,8 +30,13 @@ extension ErrorMessage {
             )
         case .unauthorized:
             self.init(
-                title: String(localized: "Unsplash access key needed"),
-                detail: String(localized: "Add your access key to Config/Secrets.xcconfig, then build and run again."),
+                title: String(localized: "Check your Unsplash access key"),
+                detail: String(
+                    localized: """
+                    The key is missing or Unsplash rejected it. \
+                    Put a valid key in Config/Secrets.xcconfig, then build and run again.
+                    """
+                ),
                 symbolName: "key"
             )
         case .rateLimited:

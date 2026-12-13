@@ -43,7 +43,7 @@ extension AppDependencies {
 }
 
 /// The photo feed of an app built without an access key: every request fails the way a rejected key does,
-/// so a fresh clone shows "add your key" instead of crashing or sending a request that cannot succeed.
+/// so a fresh clone shows "check your key" instead of crashing or sending a request that cannot succeed.
 struct MissingAccessKeyPhotoService: PhotoService {
     func fetchPhotos(page: Int) async throws -> [Photo] {
         throw NetworkError.unauthorized

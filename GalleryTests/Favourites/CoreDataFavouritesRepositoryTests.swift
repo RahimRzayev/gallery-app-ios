@@ -46,6 +46,27 @@ final class CoreDataFavouritesRepositoryTests {
 
         #expect(try await sut.allFavourites().map(\.id) == ["3", "2", "1"])
     }
+
+    @Test("a removed photo is no longer a favourite")
+    func removedPhotoIsGone() async throws {
+        let sut = makeSUT()
+        try await sut.add(Photo.sample(id: "1"))
+        try await sut.add(Photo.sample(id: "2"))
+
+        try await sut.remove(id: "1")
+
+        #expect(try await sut.allFavourites() == [Photo.sample(id: "2")])
+    }
+
+    @Test("removing a photo that is not a favourite changes nothing")
+    func removingAStrangerChangesNothing() async throws {
+        let sut = makeSUT()
+        try await sut.add(Photo.sample(id: "1"))
+
+        try await sut.remove(id: "2")
+
+        #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
+    }
 }
 
 /// A clock for tests: every reading is one second later than the one before.

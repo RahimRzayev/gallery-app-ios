@@ -36,7 +36,29 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
             guard try context.count(for: FavouritePhotoEntity.request(id: photo.id)) == 0 else { return }
 
             FavouritePhotoEntity(context: context).fill(from: photo, addedAt: addedAt)
+            try Self.save(context)
+        }
+    }
+
+    func remove(id: Photo.ID) async throws {
+        let context = try await context.value
+        try await context.perform {
+            let matches = try context.fetch(FavouritePhotoEntity.request(id: id))
+            guard !matches.isEmpty else { return }
+
+            matches.forEach(context.delete)
+            try Self.save(context)
+        }
+    }
+
+    /// Saves, and drops the unsaved changes when saving fails. The context lives as long as the app:
+    /// changes left in it would be written by the next save, after the caller was told they had failed.
+    private static func save(_ context: NSManagedObjectContext) throws {
+        do {
             try context.save()
+        } catch {
+            context.rollback()
+            throw error
         }
     }
 }

@@ -122,6 +122,21 @@ struct GalleryViewModelTests {
         #expect(await service.requestedPages == [1, 2])
     }
 
+    @Test("a loaded page reaches the screen as one change, never as photos with a spinner still under them")
+    func publishesEachPageOnce() async {
+        let (sut, _) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
+        var published: [GalleryViewState] = []
+        let subscription = sut.$state.dropFirst().sink { published.append($0) }
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(published == [
+            GalleryViewState(content: .photos(Photo.samples(1...30)), nextPage: .loading),
+            GalleryViewState(content: .photos(Photo.samples(1...60)), nextPage: .idle)
+        ])
+        subscription.cancel()
+    }
+
     @Test("a next page that fails keeps the photos already shown and says why")
     func keepsPhotosWhenNextPageFails() async {
         let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))

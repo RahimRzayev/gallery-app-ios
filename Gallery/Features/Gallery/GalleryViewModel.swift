@@ -53,9 +53,8 @@ final class GalleryViewModel {
         listGeneration += 1
         shownIDs = []
         let photos = removingShownPhotos(from: firstPage)
-        state.content = photos.isEmpty ? .empty : .photos(photos)
-        state.nextPage = .idle
         nextPageNumber = 2
+        state = GalleryViewState(content: photos.isEmpty ? .empty : .photos(photos), nextPage: .idle)
     }
 
     /// Call when the photo at `displayedIndex` comes on screen.
@@ -97,9 +96,12 @@ final class GalleryViewModel {
         case .success(let photos) where photos.isEmpty:
             state.nextPage = .finished
         case .success(let photos):
-            state.content = .photos(state.photos + removingShownPhotos(from: photos))
             nextPageNumber = requestedPage + 1
-            state.nextPage = .idle
+            // One assignment, so the screen draws the longer list and the idle footer together.
+            state = GalleryViewState(
+                content: .photos(state.photos + removingShownPhotos(from: photos)),
+                nextPage: .idle
+            )
         case .failure(let error):
             state.nextPage = .failed(ErrorMessage(error: error))
         }

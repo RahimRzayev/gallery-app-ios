@@ -15,3 +15,26 @@ enum NetworkError: Error, Equatable, Sendable {
     /// The response arrived but did not have the expected shape.
     case decodingFailed
 }
+
+extension NetworkError {
+    /// Translates whatever an `HTTPClient` threw into an error the app can act on, so callers
+    /// only ever see `NetworkError` or cancellation.
+    /// Cancellation stays cancellation, so callers can ignore it instead of showing an error.
+    static func translating(_ error: any Error) -> any Error {
+        switch error {
+        case is CancellationError, is NetworkError:
+            return error
+        case let urlError as URLError:
+            switch urlError.code {
+            case .cancelled:
+                return CancellationError()
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost, .dnsLookupFailed:
+                return NetworkError.offline
+            default:
+                return NetworkError.transport(urlError.code)
+            }
+        default:
+            return NetworkError.transport(.unknown)
+        }
+    }
+}

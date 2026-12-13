@@ -1,8 +1,30 @@
+import Combine
 import UIKit
 
-/// Placeholder for the photo grid. The grid arrives with the gallery feature.
+/// The photo grid. It draws whatever `GalleryViewModel` describes and reports what the user does.
 final class GalleryViewController: UIViewController {
-    init() {
+    private enum Section {
+        case photos
+    }
+
+    private let viewModel: GalleryViewModel
+    private let imageLoader: any ImageLoader
+
+    private(set) lazy var collectionView = UICollectionView(
+        frame: .zero,
+        collectionViewLayout: GalleryGridLayout.make()
+    )
+    private lazy var dataSource = makeDataSource()
+    private let refreshControl = UIRefreshControl()
+
+    /// The data source holds ids only; the photos themselves are looked up here.
+    private var photosByID: [Photo.ID: Photo] = [:]
+    private var nextPageState = GalleryViewState.NextPage.idle
+    private var subscriptions: Set<AnyCancellable> = []
+
+    init(viewModel: GalleryViewModel, imageLoader: any ImageLoader) {
+        self.viewModel = viewModel
+        self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "Gallery")
     }
@@ -16,11 +38,172 @@ final class GalleryViewController: UIViewController {
         super.viewDidLoad()
 
         view.backgroundColor = .systemBackground
+        setUpCollectionView()
+        bindViewModel()
+        loadFirstPage()
+    }
 
-        var configuration = UIContentUnavailableConfiguration.empty()
-        configuration.image = UIImage(systemName: "photo.on.rectangle.angled")
-        configuration.text = String(localized: "No photos yet")
-        configuration.secondaryText = String(localized: "Photos from Unsplash will appear here.")
-        contentUnavailableConfiguration = configuration
+    // MARK: - Setup
+
+    private func setUpCollectionView() {
+        collectionView.backgroundColor = .systemBackground
+        collectionView.delegate = self
+        collectionView.dataSource = dataSource
+        collectionView.alwaysBounceVertical = true
+        collectionView.frame = view.bounds
+        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(collectionView)
+
+        refreshControl.addAction(UIAction { [weak self] _ in self?.refresh() }, for: .valueChanged)
+        collectionView.refreshControl = refreshControl
+    }
+
+    private func makeDataSource() -> UICollectionViewDiffableDataSource<Section, Photo.ID> {
+        let cellRegistration = UICollectionView.CellRegistration<PhotoCell, Photo> { [imageLoader] cell, _, photo in
+            cell.configure(with: photo, imageLoader: imageLoader)
+        }
+        let footerRegistration = UICollectionView.SupplementaryRegistration<GalleryFooterView>(
+            elementKind: UICollectionView.elementKindSectionFooter
+        ) { [weak self] footer, _, _ in
+            guard let self else { return }
+
+            footer.show(nextPageState)
+            footer.onRetry = { [weak self] in self?.retryNextPage() }
+        }
+
+        let dataSource = UICollectionViewDiffableDataSource<Section, Photo.ID>(
+            collectionView: collectionView
+        ) { [weak self] collectionView, indexPath, id in
+            guard let photo = self?.photosByID[id] else { return nil }
+
+            return collectionView.dequeueConfiguredReusableCell(using: cellRegistration, for: indexPath, item: photo)
+        }
+        dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
+            collectionView.dequeueConfiguredReusableSupplementary(using: footerRegistration, for: indexPath)
+        }
+        return dataSource
+    }
+
+    private func bindViewModel() {
+        // The view model lives on the main actor, so its values arrive on the main thread already.
+        viewModel.$state
+            .removeDuplicates()
+            .sink { [weak self] state in self?.render(state) }
+            .store(in: &subscriptions)
+
+        viewModel.refreshFailures
+            .sink { [weak self] message in self?.showAlert(for: message) }
+            .store(in: &subscriptions)
+    }
+
+    // MARK: - Rendering
+
+    private func render(_ state: GalleryViewState) {
+        let photos = state.photos
+        photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        nextPageState = state.nextPage
+
+        showPhotos(withIDs: photos.map(\.id))
+        visibleFooter?.show(state.nextPage)
+        contentUnavailableConfiguration = makeContentUnavailableConfiguration(for: state.content)
+    }
+
+    private func showPhotos(withIDs ids: [Photo.ID]) {
+        let current = dataSource.snapshot()
+        guard current.itemIdentifiers != ids else { return }
+
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Photo.ID>()
+        if !ids.isEmpty {
+            snapshot.appendSections([.photos])
+            snapshot.appendItems(ids)
+        }
+
+        if current.numberOfItems == 0 {
+            // Nothing on screen to animate from: skip the diff.
+            dataSource.applySnapshotUsingReloadData(snapshot)
+        } else {
+            dataSource.apply(snapshot, animatingDifferences: false)
+        }
+    }
+
+    private var visibleFooter: GalleryFooterView? {
+        collectionView.supplementaryView(
+            forElementKind: UICollectionView.elementKindSectionFooter,
+            at: IndexPath(item: 0, section: 0)
+        ) as? GalleryFooterView
+    }
+
+    /// What covers the screen while there are no photos to show.
+    private func makeContentUnavailableConfiguration(
+        for content: GalleryViewState.Content
+    ) -> UIContentUnavailableConfiguration? {
+        switch content {
+        case .photos:
+            return nil
+        case .loading:
+            return .loading()
+        case .empty:
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.image = UIImage(systemName: "photo.on.rectangle.angled")
+            configuration.text = String(localized: "No photos yet")
+            configuration.secondaryText = String(localized: "Unsplash has nothing to show right now.")
+            addButton(titled: String(localized: "Reload"), to: &configuration)
+            return configuration
+        case .failed(let message):
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.image = UIImage(systemName: message.symbolName)
+            configuration.text = message.title
+            configuration.secondaryText = message.detail
+            addButton(titled: String(localized: "Try Again"), to: &configuration)
+            return configuration
+        }
+    }
+
+    private func addButton(titled title: String, to configuration: inout UIContentUnavailableConfiguration) {
+        var button = UIButton.Configuration.bordered()
+        button.title = title
+        configuration.button = button
+        configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadFirstPage() }
+    }
+
+    private func showAlert(for message: ErrorMessage) {
+        guard presentedViewController == nil else { return }
+
+        let alert = UIAlertController(title: message.title, message: message.detail, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+        present(alert, animated: true)
+    }
+
+    // MARK: - User actions
+
+    private func loadFirstPage() {
+        Task { [viewModel] in
+            await viewModel.loadFirstPage()
+        }
+    }
+
+    private func refresh() {
+        Task { [viewModel, weak self] in
+            await viewModel.refresh()
+            self?.refreshControl.endRefreshing()
+        }
+    }
+
+    private func retryNextPage() {
+        Task { [viewModel] in
+            await viewModel.retryNextPage()
+        }
+    }
+}
+
+extension GalleryViewController: UICollectionViewDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        Task { [viewModel] in
+            await viewModel.loadNextPageIfNeeded(displayedIndex: indexPath.item)
+        }
     }
 }

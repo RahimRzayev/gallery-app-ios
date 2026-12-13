@@ -10,7 +10,10 @@ struct AppCoordinatorTests {
 
     /// Swift Testing creates a fresh suite value for every test, so each one starts from a clean window.
     init() {
-        sut = AppCoordinator(window: window)
+        sut = AppCoordinator(
+            window: window,
+            dependencies: AppDependencies(photoService: PhotoServiceStub(), imageLoader: ImageLoaderStub())
+        )
         sut.start()
     }
 

@@ -1,6 +1,9 @@
 import Combine
 
 /// Loads the photo feed page by page and describes what the gallery screen should show.
+///
+/// A cancelled load is never shown as a failure: whoever cancelled it stopped waiting for the answer,
+/// and the feed itself did nothing wrong. The screen goes back to what it showed before the load.
 @MainActor
 final class GalleryViewModel {
     /// The next page is asked for once a photo this close to the end of the list is shown.
@@ -27,11 +30,14 @@ final class GalleryViewModel {
 
     /// Loads the feed from its start. Also the way out of a failed first load.
     func loadFirstPage() async {
+        let shownBefore = state.content
         state.content = .loading
 
         switch await fetchFirstPage() {
         case .success(let photos)?:
             startList(with: photos)
+        case .failure(is CancellationError)?:
+            state.content = shownBefore
         case .failure(let error)?:
             state.content = .failed(ErrorMessage(error: error))
         case nil:
@@ -45,6 +51,8 @@ final class GalleryViewModel {
         switch await fetchFirstPage() {
         case .success(let photos)?:
             startList(with: photos)
+        case .failure(is CancellationError)?, nil:
+            break
         case .failure(let error)?:
             let message = ErrorMessage(error: error)
             if state.photos.isEmpty {
@@ -52,8 +60,6 @@ final class GalleryViewModel {
             } else {
                 refreshFailureSubject.send(message)
             }
-        case nil:
-            break
         }
     }
 
@@ -130,6 +136,9 @@ final class GalleryViewModel {
 
                 // One assignment, so the screen draws the longer list and the idle footer together.
                 state = GalleryViewState(content: .photos(state.photos + newPhotos), nextPage: .idle)
+                return
+            case .failure(is CancellationError):
+                state.nextPage = .idle
                 return
             case .failure(let error):
                 state.nextPage = .failed(ErrorMessage(error: error))

@@ -94,6 +94,18 @@ struct GalleryViewModelTests {
         #expect(sut.state.content == .photos(Photo.samples(101...103)))
     }
 
+    @Test("a cancelled load of the first page puts back what was shown before it")
+    func cancelledFirstLoadPutsBackWhatWasShown() async {
+        let service = PhotoServiceStub(error: NetworkError.offline)
+        let sut = makeSUT(service)
+        await sut.loadFirstPage()
+        await service.fail(with: CancellationError())
+
+        await sut.loadFirstPage()
+
+        #expect(sut.state.content == .failed(ErrorMessage(error: NetworkError.offline)))
+    }
+
     // MARK: - Next pages
 
     /// A view model that already shows photos 1 to 30, over a feed whose second page is `secondPage`.
@@ -174,6 +186,18 @@ struct GalleryViewModelTests {
 
         #expect(sut.state == GalleryViewState(content: .photos(Photo.samples(1...60)), nextPage: .idle))
         #expect(await service.requestedPages == [1, 2, 3])
+    }
+
+    @Test("a next page whose loading was cancelled is not reported as a failure, and can be asked for again")
+    func cancelledNextPageIsNotAFailure() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
+        await service.fail(with: CancellationError())
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        #expect(sut.state == GalleryViewState(content: .photos(Photo.samples(1...30)), nextPage: .idle))
+
+        await service.fail(with: nil)
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        #expect(sut.state.content == .photos(Photo.samples(1...60)))
     }
 
     @Test("a loaded page reaches the screen as one change, never as photos with a spinner still under them")
@@ -296,6 +320,20 @@ struct GalleryViewModelTests {
         await service.fail(with: nil)
         await sut.refresh()
         #expect(sut.state.content == .photos(Photo.samples(1...3)))
+        subscription.cancel()
+    }
+
+    @Test("a cancelled refresh changes nothing and reports nothing")
+    func cancelledRefreshIsSilent() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: [])
+        var reported: [ErrorMessage] = []
+        let subscription = sut.refreshFailures.sink { reported.append($0) }
+        await service.fail(with: CancellationError())
+
+        await sut.refresh()
+
+        #expect(sut.state.content == .photos(Photo.samples(1...30)))
+        #expect(reported.isEmpty)
         subscription.cancel()
     }
 

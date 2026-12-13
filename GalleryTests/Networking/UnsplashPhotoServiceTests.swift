@@ -28,8 +28,16 @@ struct UnsplashPhotoServiceTests {
                 == "https://images.unsplash.com/photo-1791395026796-6f2306503e0e?w=200"
         )
         #expect(
+            first.imageURLs.small.absoluteString
+                == "https://images.unsplash.com/photo-1791395026796-6f2306503e0e?w=400"
+        )
+        #expect(
             first.imageURLs.regular.absoluteString
                 == "https://images.unsplash.com/photo-1791395026796-6f2306503e0e?w=1080"
+        )
+        #expect(
+            first.imageURLs.full.absoluteString
+                == "https://images.unsplash.com/photo-1791395026796-6f2306503e0e?q=85"
         )
     }
 

@@ -79,6 +79,58 @@ final class CoreDataFavouritesRepositoryTests {
 
         #expect(try await sut.favouriteIDs() == ["2"])
     }
+
+    @Test("favourites are still there when the database is opened again")
+    func survivesReopening() async throws {
+        try await makeSUT().add(Photo.sample(id: "1"))
+
+        let reopened = makeSUT()
+
+        #expect(try await reopened.allFavourites() == [Photo.sample(id: "1")])
+    }
+
+    @Test("a photo comes back exactly as it was stored, whether or not it has the optional texts")
+    func keepsEveryField() async throws {
+        let sut = makeSUT()
+        let bare = Photo(
+            id: "bare",
+            title: nil,
+            description: nil,
+            size: Photo.PixelSize(width: 4000, height: 6000),
+            placeholderColorHex: nil,
+            imageURLs: Photo.ImageURLs(
+                thumbnail: try #require(URL(string: "https://images.example.com/bare?w=200")),
+                small: try #require(URL(string: "https://images.example.com/bare?w=400")),
+                regular: try #require(URL(string: "https://images.example.com/bare?w=1080")),
+                full: try #require(URL(string: "https://images.example.com/bare"))
+            ),
+            author: Photo.Author(name: "Ada Lovelace", username: "ada"),
+            likes: 12
+        )
+        let described = Photo(
+            id: "described",
+            title: "A lighthouse at dusk",
+            description: "Taken on the north coast.",
+            size: bare.size,
+            placeholderColorHex: "#0c2a40",
+            imageURLs: bare.imageURLs,
+            author: bare.author,
+            likes: 0
+        )
+
+        try await sut.add(bare)
+        try await sut.add(described)
+
+        #expect(try await sut.allFavourites() == [described, bare])
+    }
+
+    @Test("when the database cannot be opened, every call reports the failure instead of crashing")
+    func unopenableDatabaseFails() async {
+        let sut = CoreDataFavouritesRepository(storeURL: URL(filePath: "/dev/null/Favourites.sqlite"))
+
+        await #expect(throws: (any Error).self) { try await sut.allFavourites() }
+        await #expect(throws: (any Error).self) { try await sut.add(Photo.sample(id: "1")) }
+    }
 }
 
 /// A clock for tests: every reading is one second later than the one before.

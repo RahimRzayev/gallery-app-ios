@@ -1,0 +1,91 @@
+name: Gallery
+
+options:
+  bundleIdPrefix: com.rahimrzayev
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # The SwiftLint build phase reads source files outside its declared inputs.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  Gallery:
+    type: application
+    platform: iOS
+    sources:
+      - Gallery
+    info:
+      path: Gallery/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Gallery
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UnsplashAccessKey: $(UNSPLASH_ACCESS_KEY)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rahimrzayev.gallery
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    postCompileScripts:
+      - name: SwiftLint
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          if command -v swiftlint >/dev/null 2>&1; then
+            swiftlint
+          else
+            echo "warning: SwiftLint is not installed. Run: brew install swiftlint"
+          fi
+
+  GalleryTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - GalleryTests
+    dependencies:
+      - target: Gallery
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rahimrzayev.gallery.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Gallery:
+    build:
+      targets:
+        Gallery: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - GalleryTests

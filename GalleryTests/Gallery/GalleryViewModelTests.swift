@@ -94,16 +94,51 @@ struct GalleryViewModelTests {
         #expect(sut.state.content == .photos(Photo.samples(101...103)))
     }
 
-    @Test("a cancelled load of the first page puts back what was shown before it")
+    @Test("a cancelled load of the first page puts back what was shown before it", .timeLimit(.minutes(1)))
     func cancelledFirstLoadPutsBackWhatWasShown() async {
         let service = PhotoServiceStub(error: NetworkError.offline)
         let sut = makeSUT(service)
         await sut.loadFirstPage()
-        await service.fail(with: CancellationError())
+        await service.holdNextRequest(forPage: 1)
+        let load = Task { await sut.loadFirstPage() }
+        await service.waitForRequest(page: 1, count: 2)
+
+        load.cancel()
+        await load.value
+
+        #expect(sut.state.content == .failed(ErrorMessage(error: NetworkError.offline)))
+    }
+
+    @Test(
+        "what was shown comes back even when the cancelled load had overtaken the one that hid it",
+        .timeLimit(.minutes(1))
+    )
+    func cancelledLoadPutsBackWhatAnOvertakenLoadHid() async {
+        let service = PhotoServiceStub(error: NetworkError.offline)
+        let sut = makeSUT(service)
+        await sut.loadFirstPage()
+        await service.holdNextRequest(forPage: 1)
+        let overtakenLoad = Task { await sut.loadFirstPage() }
+        await service.waitForRequest(page: 1, count: 2)
+        await service.holdNextRequest(forPage: 1)
+        let refresh = Task { await sut.refresh() }
+        await service.waitForRequest(page: 1, count: 3)
+
+        refresh.cancel()
+        await refresh.value
+        await service.release(page: 1)
+        await overtakenLoad.value
+
+        #expect(sut.state.content == .failed(ErrorMessage(error: NetworkError.offline)))
+    }
+
+    @Test("a request that was cancelled while nobody cancelled the load is a failure like any other")
+    func requestCancelledByTheSystemIsAFailure() async {
+        let sut = makeSUT(PhotoServiceStub(error: CancellationError()))
 
         await sut.loadFirstPage()
 
-        #expect(sut.state.content == .failed(ErrorMessage(error: NetworkError.offline)))
+        #expect(sut.state.content == .failed(ErrorMessage(error: CancellationError())))
     }
 
     // MARK: - Next pages
@@ -180,14 +215,20 @@ struct GalleryViewModelTests {
         #expect(await service.requestedPages == [1, 2, 3])
     }
 
-    @Test("a next page whose loading was cancelled is not reported as a failure, and can be asked for again")
+    @Test(
+        "a next page whose loading was cancelled is not reported as a failure, and can be asked for again",
+        .timeLimit(.minutes(1))
+    )
     func cancelledNextPageIsNotAFailure() async {
         let (sut, service) = await makeLoadedGalleryViewModel(secondPage: Photo.samples(31...60))
-        await service.fail(with: CancellationError())
-        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        await service.holdNextRequest(forPage: 2)
+        let load = Task { await sut.loadNextPageIfNeeded(displayedIndex: 29) }
+        await service.waitForRequest(page: 2)
+
+        load.cancel()
+        await load.value
         #expect(sut.state == GalleryViewState(content: .photos(Photo.samples(1...30)), nextPage: .idle))
 
-        await service.fail(with: nil)
         await sut.loadNextPageIfNeeded(displayedIndex: 29)
         #expect(sut.state.content == .photos(Photo.samples(1...60)))
     }

@@ -63,14 +63,17 @@ struct GalleryViewModelRefreshTests {
         subscription.cancel()
     }
 
-    @Test("a cancelled refresh changes nothing and reports nothing")
+    @Test("a cancelled refresh changes nothing and reports nothing", .timeLimit(.minutes(1)))
     func cancelledRefreshIsSilent() async {
         let (sut, service) = await makeLoadedGalleryViewModel(secondPage: [])
         var reported: [ErrorMessage] = []
         let subscription = sut.refreshFailures.sink { reported.append($0) }
-        await service.fail(with: CancellationError())
+        await service.holdNextRequest(forPage: 1)
+        let refresh = Task { await sut.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
 
-        await sut.refresh()
+        refresh.cancel()
+        await refresh.value
 
         #expect(sut.state.content == .photos(Photo.samples(1...30)))
         #expect(reported.isEmpty)

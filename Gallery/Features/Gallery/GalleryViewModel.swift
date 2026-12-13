@@ -2,8 +2,8 @@ import Combine
 
 /// Loads the photo feed page by page and describes what the gallery screen should show.
 ///
-/// A cancelled load is never shown as a failure: whoever cancelled it stopped waiting for the answer,
-/// and the feed itself did nothing wrong. The screen goes back to what it showed before the load.
+/// A load whose task was cancelled is never shown as a failure: whoever cancelled it stopped waiting
+/// for the answer. The screen goes back to what it showed before the load.
 @MainActor
 final class GalleryViewModel: GalleryViewModeling {
     /// The next page is asked for once a photo this close to the end of the list is shown.
@@ -17,8 +17,10 @@ final class GalleryViewModel: GalleryViewModeling {
     private let refreshFailureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let photoService: any PhotoService
     private var nextPageNumber = 1
-    /// Goes up each time a load of the first page starts, so a load overtaken by a later one can be recognised.
-    private var firstPageLoadCount = 0
+    /// The number of the first-page load started last, so a load overtaken by a later one can be recognised.
+    private var latestFirstPageLoad = 0
+    /// What the screen showed before a load of the first page replaced it with the loading state.
+    private var contentBeforeLoading = GalleryViewState.Content.loading
     /// Goes up each time the list is replaced, so a page requested for an earlier list can be recognised.
     private var listGeneration = 0
     /// Ids already in the list. The feed shifts while it is being read, so a later page can repeat a photo.
@@ -29,14 +31,14 @@ final class GalleryViewModel: GalleryViewModeling {
     }
 
     func loadFirstPage() async {
-        let shownBefore = state.content
+        if state.content != .loading {
+            contentBeforeLoading = state.content
+        }
         state.content = .loading
 
         switch await fetchFirstPage() {
         case .success(let photos)?:
             startList(with: photos)
-        case .failure(is CancellationError)?:
-            state.content = shownBefore
         case .failure(let error)?:
             state.content = .failed(ErrorMessage(error: error))
         case nil:
@@ -48,8 +50,6 @@ final class GalleryViewModel: GalleryViewModeling {
         switch await fetchFirstPage() {
         case .success(let photos)?:
             startList(with: photos)
-        case .failure(is CancellationError)?, nil:
-            break
         case .failure(let error)?:
             let message = ErrorMessage(error: error)
             if state.photos.isEmpty {
@@ -57,22 +57,37 @@ final class GalleryViewModel: GalleryViewModeling {
             } else {
                 refreshFailureSubject.send(message)
             }
+        case nil:
+            break
         }
     }
 
-    /// Fetches the first page. Returns `nil` when another load of the first page started meanwhile:
-    /// the one started last decides what is shown, whichever finishes first.
+    /// Fetches the first page. Returns `nil` when the answer is not to be shown:
+    /// - another load of the first page started meanwhile. The one started last decides what is shown,
+    ///   whichever finishes first;
+    /// - the load was cancelled. The screen goes back to what it showed before.
     private func fetchFirstPage() async -> Result<[Photo], any Error>? {
-        firstPageLoadCount += 1
-        let load = firstPageLoadCount
+        latestFirstPageLoad += 1
+        let thisLoad = latestFirstPageLoad
 
-        let result: Result<[Photo], any Error>
-        do {
-            result = .success(try await photoService.fetchPhotos(page: 1))
-        } catch {
-            result = .failure(error)
+        let result = await fetch(page: 1)
+
+        guard thisLoad == latestFirstPageLoad else { return nil }
+        guard !Task.isCancelled else {
+            if state.content == .loading {
+                state.content = contentBeforeLoading
+            }
+            return nil
         }
-        return load == firstPageLoadCount ? result : nil
+        return result
+    }
+
+    private func fetch(page: Int) async -> Result<[Photo], any Error> {
+        do {
+            return .success(try await photoService.fetchPhotos(page: page))
+        } catch {
+            return .failure(error)
+        }
     }
 
     private func startList(with firstPage: [Photo]) {
@@ -105,18 +120,18 @@ final class GalleryViewModel: GalleryViewModeling {
         state.nextPage = .loading
         let requestedGeneration = listGeneration
 
+        // A page of repeats puts no new photo on screen, so nothing would ever ask for the page after it.
+        // The loop goes on to that page itself instead of leaving the list stuck.
         while true {
             let requestedPage = nextPageNumber
-
-            let result: Result<[Photo], any Error>
-            do {
-                result = .success(try await photoService.fetchPhotos(page: requestedPage))
-            } catch {
-                result = .failure(error)
-            }
+            let result = await fetch(page: requestedPage)
 
             // The list was replaced while this page was on its way: the page belongs to the old list.
             guard requestedGeneration == listGeneration else { return }
+            guard !Task.isCancelled else {
+                state.nextPage = .idle
+                return
+            }
 
             switch result {
             case .success(let photos) where photos.isEmpty:
@@ -125,16 +140,11 @@ final class GalleryViewModel: GalleryViewModeling {
             case .success(let photos):
                 nextPageNumber = requestedPage + 1
                 let newPhotos = removingShownPhotos(from: photos)
-                // A page of repeats puts no new photo on screen, so nothing would ever ask for the page
-                // after it. Go on to that page now instead of leaving the list stuck.
-                guard !newPhotos.isEmpty else { continue }
-
-                // One assignment, so the screen draws the longer list and the idle footer together.
-                state = GalleryViewState(content: .photos(state.photos + newPhotos), nextPage: .idle)
-                return
-            case .failure(is CancellationError):
-                state.nextPage = .idle
-                return
+                guard newPhotos.isEmpty else {
+                    // One assignment, so the screen draws the longer list and the idle footer together.
+                    state = GalleryViewState(content: .photos(state.photos + newPhotos), nextPage: .idle)
+                    return
+                }
             case .failure(let error):
                 state.nextPage = .failed(ErrorMessage(error: error))
                 return

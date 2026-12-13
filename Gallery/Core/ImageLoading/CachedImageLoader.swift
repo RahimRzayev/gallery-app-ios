@@ -5,6 +5,8 @@ actor CachedImageLoader: ImageLoader {
     private let httpClient: any HTTPClient
     private let diskStore: DiskImageStore
     private let memoryCache = NSCache<NSURL, UIImage>()
+    /// Loads in progress, so several callers wanting the same image wait for one download.
+    private var loadsInProgress: [URL: Task<UIImage, any Error>] = [:]
 
     init(httpClient: any HTTPClient, diskStore: DiskImageStore) {
         self.httpClient = httpClient
@@ -16,7 +18,15 @@ actor CachedImageLoader: ImageLoader {
             return cached
         }
 
-        let image = try await loadFromDiskOrNetwork(url)
+        if let loadInProgress = loadsInProgress[url] {
+            return try await loadInProgress.value
+        }
+
+        let load = Task { try await loadFromDiskOrNetwork(url) }
+        loadsInProgress[url] = load
+        defer { loadsInProgress[url] = nil }
+
+        let image = try await load.value
         memoryCache.setObject(image, forKey: url as NSURL)
         return image
     }

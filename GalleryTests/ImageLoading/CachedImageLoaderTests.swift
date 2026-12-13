@@ -66,4 +66,18 @@ final class CachedImageLoaderTests {
         #expect(try await afterRestart.image(for: url).size == CGSize(width: 8, height: 6))
         #expect(try await afterRestart.image(for: otherURL).size == CGSize(width: 3, height: 5))
     }
+
+    @Test("requests for the same image made at the same moment share one download")
+    func sharesOneDownloadBetweenSimultaneousRequests() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), delay: .milliseconds(50))
+        let sut = makeSUT(client)
+        let url = url // a local copy, so the parallel calls below do not capture the test object
+
+        async let first = sut.image(for: url)
+        async let second = sut.image(for: url)
+        async let third = sut.image(for: url)
+        _ = try await (first, second, third)
+
+        #expect(await client.requests.count == 1)
+    }
 }

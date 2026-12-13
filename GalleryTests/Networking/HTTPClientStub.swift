@@ -9,16 +9,28 @@ actor HTTPClientStub: HTTPClient {
     private let headers: [String: String]
     private let body: Data
     private let error: (any Error)?
+    private let delay: Duration?
 
-    init(statusCode: Int = 200, headers: [String: String] = [:], body: Data = Data(), error: (any Error)? = nil) {
+    init(
+        statusCode: Int = 200,
+        headers: [String: String] = [:],
+        body: Data = Data(),
+        error: (any Error)? = nil,
+        delay: Duration? = nil
+    ) {
         self.statusCode = statusCode
         self.headers = headers
         self.body = body
         self.error = error
+        self.delay = delay
     }
 
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         requests.append(request)
+
+        if let delay {
+            try await Task.sleep(for: delay)
+        }
 
         if let error {
             throw error

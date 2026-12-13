@@ -36,6 +36,31 @@ final class CoreDataFavouritesRepositoryTests {
         #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
     }
 
+    @Test("adding a favourite again keeps its place in the list")
+    func addingAgainKeepsItsPlace() async throws {
+        let sut = makeSUT()
+        try await sut.add(Photo.sample(id: "1"))
+        try await sut.add(Photo.sample(id: "2"))
+
+        try await sut.add(Photo.sample(id: "1"))
+
+        #expect(try await sut.allFavourites().map(\.id) == ["2", "1"])
+    }
+
+    @Test("two repositories on the same database keep a photo once between them")
+    func repositoriesShareTheUniqueRule() async throws {
+        let first = makeSUT()
+        let second = makeSUT()
+        // Both are open before either writes, so neither can know what the other is about to add.
+        _ = try await (first.favouriteIDs(), second.favouriteIDs())
+
+        async let firstAdd: Void = first.add(Photo.sample(id: "1"))
+        async let secondAdd: Void = second.add(Photo.sample(id: "1"))
+        _ = try await (firstAdd, secondAdd)
+
+        #expect(try await makeSUT().allFavourites() == [Photo.sample(id: "1")])
+    }
+
     @Test("favourites are listed with the one added last first")
     func listsNewestFirst() async throws {
         let sut = makeSUT()

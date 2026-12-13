@@ -5,6 +5,7 @@ import CoreData
 /// The database opens in the background as soon as the repository is created, so creating one never
 /// delays the first screen. Every call waits for it; if it could not be opened, every call throws.
 /// All work runs on one background context, which does one thing at a time: two calls cannot interleave.
+/// Uniqueness is the database's job, not this context's, so a second repository on the same file is safe.
 final class CoreDataFavouritesRepository: FavouritesRepository {
     private let context: Task<NSManagedObjectContext, any Error>
     private let now: @Sendable () -> Date
@@ -15,7 +16,12 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
     init(storeURL: URL, now: @escaping @Sendable () -> Date = { Date() }) {
         self.now = now
         context = Task {
-            try await PersistentStore.open(at: storeURL).newBackgroundContext()
+            let context = try await PersistentStore.open(at: storeURL).newBackgroundContext()
+            // The model declares a photo's id unique. When a photo that is already stored is added again,
+            // from this context or from another one on the same file, the stored row wins and the new
+            // one is dropped: adding twice keeps one, with the date it was first added.
+            context.mergePolicy = NSMergePolicy(merge: .mergeByPropertyStoreTrumpMergePolicyType)
+            return context
         }
     }
 
@@ -40,8 +46,6 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
         let context = try await context.value
         let addedAt = now()
         try await context.perform {
-            guard try context.count(for: FavouritePhotoEntity.request(id: photo.id)) == 0 else { return }
-
             FavouritePhotoEntity(context: context).fill(from: photo, addedAt: addedAt)
             try Self.save(context)
         }

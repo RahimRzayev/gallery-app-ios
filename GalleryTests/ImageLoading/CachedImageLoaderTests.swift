@@ -32,7 +32,7 @@ final class CachedImageLoaderTests {
     }
 
     @Test("asking for the same image again does not download it again")
-    func servesRepeatRequestFromMemory() async throws {
+    func doesNotDownloadTheSameImageTwice() async throws {
         let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))
         let sut = makeSUT(client)
 
@@ -40,6 +40,25 @@ final class CachedImageLoaderTests {
         _ = try await sut.image(for: url)
 
         #expect(await client.requests.count == 1)
+    }
+
+    @Test("a loaded image can be looked up instantly, without waiting")
+    func exposesLoadedImageInstantly() async throws {
+        let sut = makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6)))
+        #expect(sut.cachedImage(for: url) == nil)
+
+        _ = try await sut.image(for: url)
+
+        #expect(sut.cachedImage(for: url)?.size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("the instant lookup covers memory only: after a restart it is empty until the image is asked for")
+    func instantLookupStartsEmptyAfterRestart() async throws {
+        _ = try await makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))).image(for: url)
+
+        let afterRestart = makeSUT(HTTPClientStub(error: URLError(.notConnectedToInternet)))
+
+        #expect(afterRestart.cachedImage(for: url) == nil)
     }
 
     @Test("an image downloaded earlier is still available after a restart, without the network")

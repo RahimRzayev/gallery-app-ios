@@ -61,9 +61,9 @@ MVVM + Coordinator, built with programmatic UIKit.
   - `GalleryViewModel` publishes one `GalleryViewState` value (content + end-of-list state) through Combine; the view controller draws whatever that value says.
   - The view controller knows it only as the `GalleryViewModeling` protocol.
   - Its inputs are `async` methods, so tests simply `await` them. The view controller owns the tasks and cancels them when it goes away.
-  - It drops photos the feed repeats on a later page (a diffable data source crashes on duplicate ids), skips a page made only of repeats, and ignores a page that arrives after a refresh replaced the list.
+  - It drops photos the feed repeats on a later page (a diffable data source crashes on duplicate ids), skips a page made only of repeats, and ignores a page that arrives after a refresh replaced the list. After three pages of repeats in a row it treats the feed as finished, so a feed that only repeats itself cannot use up the request quota.
   - When two loads of the first page overlap, the one started last decides what is shown.
-  - A cancelled load is never shown as an error.
+  - A load whose task was cancelled is never shown as an error; the screen goes back to what it showed before.
 - **Views** are a `UICollectionView` with a compositional layout and a diffable data source keyed by photo id. The column count comes from the available width, not from the device type.
 - **Dependencies** are created once in `AppDependencies` and passed down through the coordinators' initialisers.
 - **Services** sit behind protocols, so each one can be replaced in tests.

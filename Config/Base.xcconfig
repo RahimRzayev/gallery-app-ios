@@ -1,0 +1,7 @@
+// Shared build settings for every configuration.
+
+// Empty by default so the project builds without a key.
+// The real value comes from Secrets.xcconfig, which git ignores.
+UNSPLASH_ACCESS_KEY = 
+
+#include? "Secrets.xcconfig"

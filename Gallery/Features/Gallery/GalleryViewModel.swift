@@ -102,31 +102,39 @@ final class GalleryViewModel {
     private func loadNextPage() async {
         // Set before the first `await`, so a second call made meanwhile finds a page already loading.
         state.nextPage = .loading
-        let requestedPage = nextPageNumber
         let requestedGeneration = listGeneration
 
-        let result: Result<[Photo], any Error>
-        do {
-            result = .success(try await photoService.fetchPhotos(page: requestedPage))
-        } catch {
-            result = .failure(error)
-        }
+        while true {
+            let requestedPage = nextPageNumber
 
-        // The list was replaced while this page was on its way: the page belongs to the old list.
-        guard requestedGeneration == listGeneration else { return }
+            let result: Result<[Photo], any Error>
+            do {
+                result = .success(try await photoService.fetchPhotos(page: requestedPage))
+            } catch {
+                result = .failure(error)
+            }
 
-        switch result {
-        case .success(let photos) where photos.isEmpty:
-            state.nextPage = .finished
-        case .success(let photos):
-            nextPageNumber = requestedPage + 1
-            // One assignment, so the screen draws the longer list and the idle footer together.
-            state = GalleryViewState(
-                content: .photos(state.photos + removingShownPhotos(from: photos)),
-                nextPage: .idle
-            )
-        case .failure(let error):
-            state.nextPage = .failed(ErrorMessage(error: error))
+            // The list was replaced while this page was on its way: the page belongs to the old list.
+            guard requestedGeneration == listGeneration else { return }
+
+            switch result {
+            case .success(let photos) where photos.isEmpty:
+                state.nextPage = .finished
+                return
+            case .success(let photos):
+                nextPageNumber = requestedPage + 1
+                let newPhotos = removingShownPhotos(from: photos)
+                // A page of repeats puts no new photo on screen, so nothing would ever ask for the page
+                // after it. Go on to that page now instead of leaving the list stuck.
+                guard !newPhotos.isEmpty else { continue }
+
+                // One assignment, so the screen draws the longer list and the idle footer together.
+                state = GalleryViewState(content: .photos(state.photos + newPhotos), nextPage: .idle)
+                return
+            case .failure(let error):
+                state.nextPage = .failed(ErrorMessage(error: error))
+                return
+            }
         }
     }
 

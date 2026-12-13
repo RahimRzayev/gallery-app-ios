@@ -165,6 +165,17 @@ struct GalleryViewModelTests {
         #expect(await service.requestedPages == [1, 2])
     }
 
+    @Test("a page that only repeats photos already shown is skipped, and the page after it is loaded instead")
+    func skipsPageOfRepeats() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(1...30))
+        await service.setPage(3, to: Photo.samples(31...60))
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(sut.state == GalleryViewState(content: .photos(Photo.samples(1...60)), nextPage: .idle))
+        #expect(await service.requestedPages == [1, 2, 3])
+    }
+
     @Test("a loaded page reaches the screen as one change, never as photos with a spinner still under them")
     func publishesEachPageOnce() async {
         let (sut, _) = await makeLoadedSUT(secondPage: Photo.samples(31...60))

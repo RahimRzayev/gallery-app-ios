@@ -55,7 +55,10 @@ MVVM + Coordinator, built with programmatic UIKit.
   - `PhotoService` loads the feed. `UnsplashPhotoService` implements it on top of `HTTPClient`, a one-method protocol over `URLSession`.
   - API responses are decoded into `UnsplashPhotoDTO` and converted to the app's own `Photo` model, so an API change stays in one file.
   - Failures are mapped to `NetworkError` (`offline`, `unauthorized`, `rateLimited`, …). A cancelled request stays a `CancellationError`, so screens can ignore it.
-  - `ImageLoader` turns a URL into an image. `CachedImageLoader` looks in memory, then on disk, then on the network; simultaneous requests for one image share a single download, and images are decoded off the main thread to keep scrolling smooth. No third-party image library is used.
+  - `ImageLoader` turns a URL into an image. `CachedImageLoader` looks in memory, then on disk, then on the network. No third-party image library is used.
+    - Requests for one image share a single download; the download is cancelled once every caller waiting for it has cancelled, so cells scrolled off screen stop using the network.
+    - An image already in memory is returned synchronously, so reused cells do not flash a placeholder.
+    - Images are decoded off the main thread; memory is bounded by decoded size and the disk folder is trimmed least-recently-used first.
   - Favourites storage — _coming_
 
 A fuller overview and the reasons behind each decision — _coming_

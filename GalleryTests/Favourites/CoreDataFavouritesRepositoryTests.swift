@@ -1,5 +1,6 @@
 import Foundation
 @testable import Gallery
+import os
 import Testing
 
 /// Runs against real Core Data, each test on its own database file in a temporary folder.
@@ -12,7 +13,8 @@ final class CoreDataFavouritesRepositoryTests {
     }
 
     private func makeSUT() -> CoreDataFavouritesRepository {
-        CoreDataFavouritesRepository(storeURL: folder.appending(path: "Favourites.sqlite"))
+        let clock = TickingClock()
+        return CoreDataFavouritesRepository(storeURL: folder.appending(path: "Favourites.sqlite"), now: clock.now)
     }
 
     @Test("a photo added to favourites is among the favourites")
@@ -32,5 +34,29 @@ final class CoreDataFavouritesRepositoryTests {
         try await sut.add(Photo.sample(id: "1"))
 
         #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
+    }
+
+    @Test("favourites are listed with the one added last first")
+    func listsNewestFirst() async throws {
+        let sut = makeSUT()
+
+        for id in ["1", "2", "3"] {
+            try await sut.add(Photo.sample(id: id))
+        }
+
+        #expect(try await sut.allFavourites().map(\.id) == ["3", "2", "1"])
+    }
+}
+
+/// A clock for tests: every reading is one second later than the one before.
+private final class TickingClock: Sendable {
+    private let seconds = OSAllocatedUnfairLock(initialState: 0.0)
+
+    @Sendable
+    func now() -> Date {
+        Date(timeIntervalSinceReferenceDate: seconds.withLock { seconds in
+            seconds += 1
+            return seconds
+        })
     }
 }

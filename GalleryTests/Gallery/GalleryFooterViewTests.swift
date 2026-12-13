@@ -32,7 +32,7 @@ struct GalleryFooterViewTests {
         #expect(fittedHeight() == 64)
     }
 
-    @Test("a failed page makes the footer tall enough for its message and a full-size retry button")
+    @Test("a failed page makes the footer tall enough for its message and a retry button that is easy to hit")
     func growsToFitMessageAndButton() throws {
         sut.show(.failed(ErrorMessage(error: NetworkError.offline)))
         let height = fittedHeight()
@@ -41,7 +41,8 @@ struct GalleryFooterViewTests {
 
         let button = try retryButton()
         #expect(button.isHidden == false)
-        #expect(button.frame.height >= button.intrinsicContentSize.height)
+        // 44 points is the smallest touch target Apple's guidelines allow.
+        #expect(button.frame.height >= 44)
         #expect(height > 64)
     }
 

@@ -18,7 +18,6 @@ final class GalleryFooterView: UICollectionReusableView {
         messageLabel.numberOfLines = 0
 
         retryButton.configuration?.title = String(localized: "Try Again")
-        retryButton.configuration?.buttonSize = .small
         retryButton.addAction(UIAction { [weak self] _ in self?.onRetry?() }, for: .primaryActionTriggered)
 
         let stack = UIStackView(arrangedSubviews: [spinner, messageLabel, retryButton])
@@ -35,7 +34,9 @@ final class GalleryFooterView: UICollectionReusableView {
             stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 16),
             stack.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
-            minimumHeight
+            minimumHeight,
+            // The smallest touch target the platform guidelines allow.
+            retryButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         ])
     }
 

@@ -162,12 +162,16 @@ final class CoreDataFavouritesRepositoryTests {
         #expect(try await sut.allFavourites() == [described, bare])
     }
 
-    @Test("when the database cannot be opened, every call reports the failure instead of crashing")
-    func unopenableDatabaseFails() async {
-        let sut = CoreDataFavouritesRepository(storeURL: URL(filePath: "/dev/null/Favourites.sqlite"))
+    @Test("when the database file is damaged, every call reports the failure instead of crashing")
+    func damagedDatabaseFails() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("not a database".utf8).write(to: folder.appending(path: "Favourites.sqlite"))
+        let sut = makeSUT()
 
         await #expect(throws: (any Error).self) { try await sut.allFavourites() }
+        await #expect(throws: (any Error).self) { try await sut.favouriteIDs() }
         await #expect(throws: (any Error).self) { try await sut.add(Photo.sample(id: "1")) }
+        await #expect(throws: (any Error).self) { try await sut.remove(id: "1") }
     }
 }
 

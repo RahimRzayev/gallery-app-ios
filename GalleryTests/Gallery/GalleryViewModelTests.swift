@@ -215,6 +215,19 @@ struct GalleryViewModelTests {
         #expect(await service.requestedPages == [1, 2, 3])
     }
 
+    @Test("a feed that answers three pages in a row with nothing new is treated as finished")
+    func stopsWhenTheFeedKeepsRepeating() async {
+        let (sut, service) = await makeLoadedGalleryViewModel(secondPage: Photo.samples(1...30))
+        for page in 3...6 {
+            await service.setPage(page, to: Photo.samples(1...30))
+        }
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(sut.state == GalleryViewState(content: .photos(Photo.samples(1...30)), nextPage: .finished))
+        #expect(await service.requestedPages == [1, 2, 3, 4])
+    }
+
     @Test(
         "a next page whose loading was cancelled is not reported as a failure, and can be asked for again",
         .timeLimit(.minutes(1))

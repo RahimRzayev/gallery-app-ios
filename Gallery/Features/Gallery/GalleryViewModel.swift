@@ -8,6 +8,9 @@ import Combine
 final class GalleryViewModel: GalleryViewModeling {
     /// The next page is asked for once a photo this close to the end of the list is shown.
     static let nextPageThreshold = 10
+    /// After this many pages in a row with nothing new, the feed is treated as finished.
+    /// Every page costs a request, and a feed that only repeats itself would be asked forever.
+    static let maxPagesOfRepeats = 3
 
     @Published private(set) var state = GalleryViewState()
 
@@ -122,7 +125,7 @@ final class GalleryViewModel: GalleryViewModeling {
 
         // A page of repeats puts no new photo on screen, so nothing would ever ask for the page after it.
         // The loop goes on to that page itself instead of leaving the list stuck.
-        while true {
+        for _ in 0..<Self.maxPagesOfRepeats {
             let requestedPage = nextPageNumber
             let result = await fetch(page: requestedPage)
 
@@ -150,6 +153,8 @@ final class GalleryViewModel: GalleryViewModeling {
                 return
             }
         }
+
+        state.nextPage = .finished
     }
 
     /// Returns the photos of `page` that are not in the list yet, and remembers them as shown.

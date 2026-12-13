@@ -120,4 +120,52 @@ struct GalleryViewModelTests {
         #expect(sut.state.content == .photos(Photo.samples(1...60)))
         #expect(await service.requestedPages == [1, 2])
     }
+
+    @Test("a next page that fails keeps the photos already shown and says why")
+    func keepsPhotosWhenNextPageFails() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
+        await service.fail(with: NetworkError.rateLimited)
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(sut.state.content == .photos(Photo.samples(1...30)))
+        #expect(sut.state.nextPage == .failed(ErrorMessage(error: NetworkError.rateLimited)))
+    }
+
+    @Test("after a next page fails, scrolling does not ask for it again; only retrying does")
+    func retriesFailedNextPageOnlyOnRequest() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
+        await service.fail(with: NetworkError.offline)
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        await service.fail(with: nil)
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        #expect(await service.requestedPages == [1, 2])
+
+        await sut.retryNextPage()
+        #expect(sut.state.content == .photos(Photo.samples(1...60)))
+        #expect(sut.state.nextPage == .idle)
+        #expect(await service.requestedPages == [1, 2, 2])
+    }
+
+    @Test("retrying does nothing unless a next page has failed")
+    func retryNeedsAFailedPage() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
+
+        await sut.retryNextPage()
+
+        #expect(await service.requestedPages == [1])
+    }
+
+    @Test("an empty page means the feed has ended, and nothing more is requested")
+    func stopsAtTheEndOfTheFeed() async {
+        let (sut, service) = await makeLoadedSUT(secondPage: [])
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(sut.state.content == .photos(Photo.samples(1...30)))
+        #expect(sut.state.nextPage == .finished)
+        #expect(await service.requestedPages == [1, 2])
+    }
 }

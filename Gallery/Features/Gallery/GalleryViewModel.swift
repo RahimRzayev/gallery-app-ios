@@ -44,12 +44,24 @@ final class GalleryViewModel {
         await loadNextPage()
     }
 
+    /// Asks again for a next page that failed. Scrolling alone never does, so a failing feed is not hammered.
+    func retryNextPage() async {
+        guard case .failed = state.nextPage else { return }
+
+        await loadNextPage()
+    }
+
     private func loadNextPage() async {
         // Set before the first `await`, so a second call made meanwhile finds a page already loading.
         state.nextPage = .loading
 
         do {
             let photos = try await photoService.fetchPhotos(page: nextPageNumber)
+            guard !photos.isEmpty else {
+                state.nextPage = .finished
+                return
+            }
+
             state.content = .photos(state.photos + removingShownPhotos(from: photos))
             nextPageNumber += 1
             state.nextPage = .idle

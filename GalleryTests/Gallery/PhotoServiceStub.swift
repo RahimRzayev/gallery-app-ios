@@ -7,6 +7,8 @@ import Foundation
 /// which lets a test act while that request is in flight without relying on timing.
 actor PhotoServiceStub: PhotoService {
     private(set) var requestedPages: [Int] = []
+    /// How many held requests were cancelled by their caller instead of being released.
+    private(set) var cancelledRequestCount = 0
 
     private var pages: [Int: [Photo]]
     private var error: (any Error)?
@@ -55,6 +57,13 @@ actor PhotoServiceStub: PhotoService {
         }
     }
 
+    /// Returns once a held request has been cancelled by its caller.
+    func waitForCancelledRequest() async {
+        while cancelledRequestCount == 0 {
+            await Task.yield()
+        }
+    }
+
     func fetchPhotos(page: Int) async throws -> [Photo] {
         requestedPages.append(page)
         // What a held request answers with is decided when it starts, as on a real server.
@@ -65,6 +74,11 @@ actor PhotoServiceStub: PhotoService {
             let requestNumber = requestedPages.count
             heldRequests[requestNumber] = page
             while heldRequests[requestNumber] != nil {
+                if Task.isCancelled {
+                    heldRequests[requestNumber] = nil
+                    cancelledRequestCount += 1
+                    throw CancellationError()
+                }
                 await Task.yield()
             }
         }

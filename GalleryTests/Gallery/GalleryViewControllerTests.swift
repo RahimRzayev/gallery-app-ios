@@ -58,6 +58,20 @@ struct GalleryViewControllerTests {
         #expect(await service.requestedPages == [1, 2])
     }
 
+    @Test("a screen that goes away cancels the loading it started", .timeLimit(.minutes(1)))
+    func cancelsLoadingWhenItGoesAway() async {
+        let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)])
+        await service.holdNextRequest(forPage: 1)
+        var sut: GalleryViewController? = makeSUT(service)
+        await service.waitForRequest(page: 1)
+
+        sut = nil
+
+        await service.waitForCancelledRequest()
+        #expect(sut == nil)
+        #expect(await service.cancelledRequestCount == 1)
+    }
+
     @Test(
         "photos are laid out as rows of equal squares, as many per row as the width allows",
         .timeLimit(.minutes(1)),

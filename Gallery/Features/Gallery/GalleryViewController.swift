@@ -21,6 +21,8 @@ final class GalleryViewController: UIViewController {
     private var photosByID: [Photo.ID: Photo] = [:]
     private var nextPageState = GalleryViewState.NextPage.idle
     private var subscriptions: Set<AnyCancellable> = []
+    /// Loads this screen started that have not finished yet.
+    private var runningLoads: [UUID: Task<Void, Never>] = [:]
 
     init(viewModel: any GalleryViewModeling, imageLoader: any ImageLoader) {
         self.viewModel = viewModel
@@ -32,6 +34,12 @@ final class GalleryViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is unavailable: this screen is built in code")
+    }
+
+    deinit {
+        // Cancelled when the screen goes away for good, not each time it is covered: a load started
+        // just before another screen comes on top should still finish.
+        runningLoads.values.forEach { $0.cancel() }
     }
 
     override func viewDidLoad() {
@@ -177,21 +185,26 @@ final class GalleryViewController: UIViewController {
     // MARK: - User actions
 
     private func loadFirstPage() {
-        Task { [viewModel] in
-            await viewModel.loadFirstPage()
-        }
+        startLoad { await $0.loadFirstPage() }
     }
 
     private func refresh() {
-        Task { [viewModel, weak self] in
+        startLoad { [weak self] viewModel in
             await viewModel.refresh()
             self?.refreshControl.endRefreshing()
         }
     }
 
     private func retryNextPage() {
-        Task { [viewModel] in
-            await viewModel.retryNextPage()
+        startLoad { await $0.retryNextPage() }
+    }
+
+    /// Runs `load` in a task this screen keeps hold of, so it can be cancelled when the screen goes away.
+    private func startLoad(_ load: @escaping @MainActor (any GalleryViewModeling) async -> Void) {
+        let id = UUID()
+        runningLoads[id] = Task { [viewModel, weak self] in
+            await load(viewModel)
+            self?.runningLoads[id] = nil
         }
     }
 }
@@ -202,8 +215,6 @@ extension GalleryViewController: UICollectionViewDelegate {
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        Task { [viewModel] in
-            await viewModel.loadNextPageIfNeeded(displayedIndex: indexPath.item)
-        }
+        startLoad { await $0.loadNextPageIfNeeded(displayedIndex: indexPath.item) }
     }
 }

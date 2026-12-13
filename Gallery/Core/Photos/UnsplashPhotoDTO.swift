@@ -31,8 +31,8 @@ extension UnsplashPhotoDTO {
     func toPhoto() -> Photo {
         Photo(
             id: id,
-            title: altDescription,
-            description: description,
+            title: altDescription?.nonBlank,
+            description: description?.nonBlank,
             size: Photo.PixelSize(width: width, height: height),
             placeholderColorHex: color,
             imageURLs: Photo.ImageURLs(
@@ -44,5 +44,13 @@ extension UnsplashPhotoDTO {
             author: Photo.Author(name: user.name, username: user.username),
             likes: likes
         )
+    }
+}
+
+private extension String {
+    /// The text without surrounding whitespace, or `nil` when nothing is left.
+    var nonBlank: String? {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

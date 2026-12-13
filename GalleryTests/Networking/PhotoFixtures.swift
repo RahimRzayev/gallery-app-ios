@@ -59,4 +59,31 @@ enum PhotoFixtures {
         ]
         """#.utf8
     )
+
+    /// One photo whose caption is empty and whose description is only whitespace.
+    static let photoWithBlankTextJSON = Data(
+        #"""
+        [
+          {
+            "id": "blank-text",
+            "width": 100,
+            "height": 100,
+            "color": "#000000",
+            "description": "   ",
+            "alt_description": "",
+            "urls": {
+              "full": "https://images.unsplash.com/photo-1?q=85",
+              "regular": "https://images.unsplash.com/photo-1?w=1080",
+              "small": "https://images.unsplash.com/photo-1?w=400",
+              "thumb": "https://images.unsplash.com/photo-1?w=200"
+            },
+            "likes": 0,
+            "user": {
+              "username": "someone",
+              "name": "Some One"
+            }
+          }
+        ]
+        """#.utf8
+    )
 }

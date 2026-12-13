@@ -51,6 +51,16 @@ struct UnsplashPhotoServiceTests {
         #expect(photos.last?.title == "Woman in sunglasses and fur coat")
     }
 
+    @Test("blank caption or description text counts as missing, so screens never show an empty line")
+    func fetchPhotosTreatsBlankTextAsMissing() async throws {
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.photoWithBlankTextJSON))
+
+        let photo = try #require(try await sut.fetchPhotos(page: 1).first)
+
+        #expect(photo.title == nil)
+        #expect(photo.description == nil)
+    }
+
     @Test("fetchPhotos asks the List Photos endpoint for the requested page, 30 photos at a time")
     func fetchPhotosRequestsThePage() async throws {
         let client = HTTPClientStub(body: PhotoFixtures.twoPhotosJSON)

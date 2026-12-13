@@ -8,9 +8,11 @@ actor CachedImageLoader: ImageLoader {
     /// Loads in progress, so several callers wanting the same image wait for one download.
     private var loadsInProgress: [URL: Task<UIImage, any Error>] = [:]
 
-    init(httpClient: any HTTPClient, diskStore: DiskImageStore) {
+    /// - Parameter memoryByteLimit: Upper bound for decoded images kept in memory.
+    init(httpClient: any HTTPClient, diskStore: DiskImageStore, memoryByteLimit: Int = 100 * 1024 * 1024) {
         self.httpClient = httpClient
         self.diskStore = diskStore
+        memoryCache.totalCostLimit = memoryByteLimit
     }
 
     func image(for url: URL) async throws -> UIImage {
@@ -27,7 +29,7 @@ actor CachedImageLoader: ImageLoader {
         defer { loadsInProgress[url] = nil }
 
         let image = try await load.value
-        memoryCache.setObject(image, forKey: url as NSURL)
+        memoryCache.setObject(image, forKey: url as NSURL, cost: Self.decodedByteCount(of: image))
         return image
     }
 
@@ -59,5 +61,10 @@ actor CachedImageLoader: ImageLoader {
     private static func decode(_ data: Data) async -> UIImage? {
         guard let image = UIImage(data: data) else { return nil }
         return await image.byPreparingForDisplay() ?? image
+    }
+
+    /// A decoded image takes width × height × 4 bytes, however small its file is.
+    private static func decodedByteCount(of image: UIImage) -> Int {
+        Int(image.size.width * image.scale * image.size.height * image.scale) * 4
     }
 }

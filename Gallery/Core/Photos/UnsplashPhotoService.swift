@@ -14,12 +14,36 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
-        let (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
+        } catch let error as URLError {
+            throw Self.appError(for: error)
+        }
+
         try validate(response)
 
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+        do {
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+        } catch {
+            throw NetworkError.decodingFailed
+        }
+    }
+
+    /// Translates a `URLSession` failure into an error the app can act on.
+    /// Cancellation stays cancellation, so callers can ignore it instead of showing an error.
+    private static func appError(for error: URLError) -> any Error {
+        switch error.code {
+        case .cancelled:
+            CancellationError()
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
+            NetworkError.offline
+        default:
+            NetworkError.transport(error.code)
+        }
     }
 
     private func validate(_ response: HTTPURLResponse) throws {

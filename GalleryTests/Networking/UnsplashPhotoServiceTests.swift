@@ -110,4 +110,44 @@ struct UnsplashPhotoServiceTests {
             try await sut.fetchPhotos(page: 1)
         }
     }
+
+    @Test("a response the app cannot read is reported as a decoding failure")
+    func fetchPhotosReportsUnreadableResponse() async {
+        let client = HTTPClientStub(body: Data(#"{"errors": ["unexpected shape"]}"#.utf8))
+        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+
+        await #expect(throws: NetworkError.decodingFailed) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test(
+        "losing the connection is reported as being offline",
+        arguments: [URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed]
+    )
+    func fetchPhotosReportsOffline(code: URLError.Code) async {
+        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(code)), accessKey: "test-key")
+
+        await #expect(throws: NetworkError.offline) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("any other connection problem keeps its cause")
+    func fetchPhotosReportsTransportFailure() async {
+        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(.timedOut)), accessKey: "test-key")
+
+        await #expect(throws: NetworkError.transport(.timedOut)) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("a cancelled request reports cancellation, not a network failure")
+    func fetchPhotosReportsCancellation() async {
+        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(.cancelled)), accessKey: "test-key")
+
+        await #expect(throws: CancellationError.self) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
 }

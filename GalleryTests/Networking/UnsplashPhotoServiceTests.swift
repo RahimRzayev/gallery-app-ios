@@ -107,6 +107,16 @@ struct UnsplashPhotoServiceTests {
         }
     }
 
+    @Test("the rate limit response is recognised by its message when the quota header is absent")
+    func fetchPhotosReportsRateLimitFromBody() async {
+        let client = HTTPClientStub(statusCode: 403, body: Data("Rate Limit Exceeded".utf8))
+        let sut = makeSUT(client)
+
+        await #expect(throws: NetworkError.rateLimited) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
     @Test("a 403 with quota left is not mistaken for rate limiting")
     func fetchPhotosKeepsOtherForbiddenResponsesApart() async {
         let client = HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "12"])

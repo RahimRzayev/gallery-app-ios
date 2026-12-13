@@ -22,7 +22,7 @@ struct UnsplashPhotoService: PhotoService {
             throw Self.mapConnectionError(error)
         }
 
-        try validate(response)
+        try validate(response, body: data)
 
         do {
             let decoder = JSONDecoder()
@@ -54,17 +54,26 @@ struct UnsplashPhotoService: PhotoService {
         }
     }
 
-    private func validate(_ response: HTTPURLResponse) throws {
+    private func validate(_ response: HTTPURLResponse, body: Data) throws {
         switch response.statusCode {
         case 200..<300:
             return
         case 401:
             throw NetworkError.unauthorized
-        case 403 where response.value(forHTTPHeaderField: "X-Ratelimit-Remaining") == "0":
+        case 403 where Self.isRateLimitResponse(response, body: body):
             throw NetworkError.rateLimited
         default:
             throw NetworkError.unexpectedStatus(response.statusCode)
         }
+    }
+
+    /// Unsplash answers 403 both for an exhausted quota and for a forbidden request.
+    /// The quota case is told apart by its header or, failing that, by its plain-text message.
+    private static func isRateLimitResponse(_ response: HTTPURLResponse, body: Data) -> Bool {
+        if response.value(forHTTPHeaderField: "X-Ratelimit-Remaining") == "0" {
+            return true
+        }
+        return String(bytes: body, encoding: .utf8)?.localizedCaseInsensitiveContains("rate limit exceeded") == true
     }
 
     private func makePhotosRequest(page: Int) throws -> URLRequest {

@@ -70,5 +70,8 @@ final class GalleryFooterView: UICollectionReusableView {
         } else {
             spinner.stopAnimating()
         }
+
+        // The grid measured this view for its previous content. This asks it to measure again.
+        invalidateIntrinsicContentSize()
     }
 }

@@ -80,4 +80,34 @@ struct GalleryViewControllerTests {
         #expect(try #require(firstRow.last).maxX <= width)
         #expect(try #require(frames.last).minY > 0, "the photo after a full row starts the next row")
     }
+
+    @Test(
+        "when the next page fails, the end of the list grows to fit the message and its retry button",
+        .timeLimit(.minutes(1))
+    )
+    func footerGrowsWhenNextPageFails() async throws {
+        let service = PhotoServiceStub(pages: [1: Photo.samples(1...6)])
+        let sut = makeSUT(service)
+        sut.view.frame = CGRect(x: 0, y: 0, width: 402, height: 800)
+        await waitUntil { sut.collectionView.numberOfSections == 1 }
+        sut.view.layoutIfNeeded()
+        let footerPath = IndexPath(item: 0, section: 0)
+        let footerKind = UICollectionView.elementKindSectionFooter
+        func footerHeight() throws -> CGFloat {
+            try #require(sut.collectionView.layoutAttributesForSupplementaryElement(ofKind: footerKind, at: footerPath))
+                .frame.height
+        }
+        #expect(try footerHeight() == 64)
+
+        await service.fail(with: NetworkError.offline)
+        sut.collectionView(sut.collectionView, willDisplay: PhotoCell(), forItemAt: IndexPath(item: 5, section: 0))
+        await service.waitForRequest(page: 2)
+        await waitUntil {
+            sut.view.layoutIfNeeded()
+            return (try? footerHeight()) != 64
+        }
+
+        // One line of small text, a gap, a small button and the margins come to well over 80 points.
+        #expect(try footerHeight() > 80)
+    }
 }

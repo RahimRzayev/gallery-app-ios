@@ -1,5 +1,81 @@
 # Gallery
 
-An iOS image gallery app that browses photos from the Unsplash API and lets you mark favourites.
+An iOS image gallery app that browses photos from the [Unsplash API](https://unsplash.com/developers) and lets you mark favourites, which are stored on the device.
 
-Work in progress. Setup instructions, architecture overview and screenshots will be added as the project develops.
+Author: [Rahim Rzayev](https://github.com/RahimRzayev)
+
+> Work in progress. Sections marked _coming_ are filled in as each feature is merged.
+
+## Features
+
+- Photo grid with pagination — _coming_
+- Photo detail with title, description and swipe between photos — _coming_
+- Favourites stored locally with CoreData — _coming_
+
+## Requirements
+
+- Xcode 16 or later (Swift 6 language mode); developed with Xcode 27.2
+- iOS 17.0 or later
+- [SwiftLint](https://github.com/realm/SwiftLint) (optional; the build prints a warning when it is missing)
+
+## Configuration
+
+The app needs a free Unsplash Access Key.
+
+1. Register at <https://unsplash.com/developers> and create an application.
+2. Copy the example secrets file:
+   ```sh
+   cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
+   ```
+3. Open `Config/Secrets.xcconfig` and replace `paste_your_access_key_here` with your Access Key.
+
+`Config/Secrets.xcconfig` is ignored by git, so the key never reaches the repository.
+
+The key is copied into the app bundle at build time. That is fine for a demo key; a production app would keep the key on a server and proxy the requests.
+
+## Running
+
+1. Open `Gallery.xcodeproj` in Xcode.
+2. Select the `Gallery` scheme and an iOS 17+ simulator.
+3. Press **Run** (⌘R). Press **Test** (⌘U) to run the unit tests.
+
+The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen) and committed, so XcodeGen is only needed when the project structure changes:
+
+```sh
+xcodegen generate
+```
+
+## Architecture
+
+MVVM + Coordinator, built with programmatic UIKit.
+
+- **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one coordinator per tab.
+- **ViewModels** hold screen state and logic — _coming_
+- **Services** (networking, image loading, storage) sit behind protocols — _coming_
+
+A fuller overview and the reasons behind each decision — _coming_
+
+## Assumptions and extras
+
+_Coming: assumptions made and features added beyond the brief._
+
+## Project structure
+
+```
+Gallery/
+  App/          App entry point, scene lifecycle, root coordinator
+  Core/         Code shared between features
+  Features/     One folder per screen flow
+  Resources/    Assets and Info.plist
+GalleryTests/   Unit tests (Swift Testing)
+Config/         Build configuration and secrets template
+```
+
+## Screenshots
+
+_Coming._
+
+## Git workflow
+
+- Gitflow: `main` holds the final submission, `develop` is the integration branch, each feature lives on `feature/<name>` and is merged through a pull request.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), written in the past tense: `feat(gallery): added pagination`.

@@ -5,13 +5,13 @@ import Combine
 /// A cancelled load is never shown as a failure: whoever cancelled it stopped waiting for the answer,
 /// and the feed itself did nothing wrong. The screen goes back to what it showed before the load.
 @MainActor
-final class GalleryViewModel {
+final class GalleryViewModel: GalleryViewModeling {
     /// The next page is asked for once a photo this close to the end of the list is shown.
     static let nextPageThreshold = 10
 
     @Published private(set) var state = GalleryViewState()
 
-    /// Reasons a refresh failed while photos stayed on screen. Each is to be shown once, then forgotten.
+    var statePublisher: AnyPublisher<GalleryViewState, Never> { $state.eraseToAnyPublisher() }
     var refreshFailures: AnyPublisher<ErrorMessage, Never> { refreshFailureSubject.eraseToAnyPublisher() }
 
     private let refreshFailureSubject = PassthroughSubject<ErrorMessage, Never>()
@@ -28,7 +28,6 @@ final class GalleryViewModel {
         self.photoService = photoService
     }
 
-    /// Loads the feed from its start. Also the way out of a failed first load.
     func loadFirstPage() async {
         let shownBefore = state.content
         state.content = .loading
@@ -45,8 +44,6 @@ final class GalleryViewModel {
         }
     }
 
-    /// Replaces the list with the current first page. The photos on screen stay until it arrives,
-    /// and stay for good if it does not.
     func refresh() async {
         switch await fetchFirstPage() {
         case .success(let photos)?:
@@ -86,7 +83,6 @@ final class GalleryViewModel {
         state = GalleryViewState(content: photos.isEmpty ? .empty : .photos(photos), nextPage: .idle)
     }
 
-    /// Call when the photo at `displayedIndex` comes on screen.
     func loadNextPageIfNeeded(displayedIndex: Int) async {
         let photos = state.photos
         guard
@@ -98,7 +94,6 @@ final class GalleryViewModel {
         await loadNextPage()
     }
 
-    /// Asks again for a next page that failed. Scrolling alone never does, so a failing feed is not hammered.
     func retryNextPage() async {
         guard case .failed = state.nextPage else { return }
 

@@ -1,13 +1,13 @@
 import Combine
 import UIKit
 
-/// The photo grid. It draws whatever `GalleryViewModel` describes and reports what the user does.
+/// The photo grid. It draws whatever its view model describes and reports what the user does.
 final class GalleryViewController: UIViewController {
     private enum Section {
         case photos
     }
 
-    private let viewModel: GalleryViewModel
+    private let viewModel: any GalleryViewModeling
     private let imageLoader: any ImageLoader
 
     private(set) lazy var collectionView = UICollectionView(
@@ -22,7 +22,7 @@ final class GalleryViewController: UIViewController {
     private var nextPageState = GalleryViewState.NextPage.idle
     private var subscriptions: Set<AnyCancellable> = []
 
-    init(viewModel: GalleryViewModel, imageLoader: any ImageLoader) {
+    init(viewModel: any GalleryViewModeling, imageLoader: any ImageLoader) {
         self.viewModel = viewModel
         self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
@@ -86,7 +86,7 @@ final class GalleryViewController: UIViewController {
 
     private func bindViewModel() {
         // The view model lives on the main actor, so its values arrive on the main thread already.
-        viewModel.$state
+        viewModel.statePublisher
             .removeDuplicates()
             .sink { [weak self] state in self?.render(state) }
             .store(in: &subscriptions)

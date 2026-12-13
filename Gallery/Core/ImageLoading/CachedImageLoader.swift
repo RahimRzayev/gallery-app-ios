@@ -32,7 +32,7 @@ actor CachedImageLoader: ImageLoader {
     }
 
     private func loadFromDiskOrNetwork(_ url: URL) async throws -> UIImage {
-        if let data = await diskStore.data(for: url), let image = UIImage(data: data) {
+        if let data = await diskStore.data(for: url), let image = await Self.decode(data) {
             return image
         }
 
@@ -47,10 +47,17 @@ actor CachedImageLoader: ImageLoader {
         guard (200..<300).contains(response.statusCode) else {
             throw NetworkError.unexpectedStatus(response.statusCode)
         }
-        guard let image = UIImage(data: data) else {
+        guard let image = await Self.decode(data) else {
             throw NetworkError.decodingFailed
         }
         await diskStore.store(data, for: url)
         return image
+    }
+
+    /// Decodes the bytes here, off the main thread. Without this, UIKit decodes lazily on the main
+    /// thread the first time the image is drawn, which causes dropped frames while scrolling.
+    private static func decode(_ data: Data) async -> UIImage? {
+        guard let image = UIImage(data: data) else { return nil }
+        return await image.byPreparingForDisplay() ?? image
     }
 }

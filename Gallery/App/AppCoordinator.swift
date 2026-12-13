@@ -5,15 +5,17 @@ final class AppCoordinator: Coordinator {
     private(set) var childCoordinators: [any Coordinator] = []
 
     private let window: any RootWindow
+    private let dependencies: AppDependencies
     private let tabBarController = UITabBarController()
 
-    init(window: any RootWindow) {
+    init(window: any RootWindow, dependencies: AppDependencies) {
         self.window = window
+        self.dependencies = dependencies
     }
 
     func start() {
         let tabCoordinators: [any TabCoordinator] = [
-            GalleryCoordinator(),
+            GalleryCoordinator(photoService: dependencies.photoService, imageLoader: dependencies.imageLoader),
             FavouritesCoordinator()
         ]
 

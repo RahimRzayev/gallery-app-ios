@@ -8,7 +8,10 @@ Author: [Rahim Rzayev](https://github.com/RahimRzayev)
 
 ## Features
 
-- Photo grid with pagination — _coming_
+- Photo grid: square thumbnails, 3 columns on an iPhone and more on wider screens
+  - Loads 30 photos per page; the next page is requested ten photos before the end of the list
+  - Pull to refresh
+  - Loading, empty and error states, each error with its own explanation and a way to retry
 - Photo detail with title, description and swipe between photos — _coming_
 - Favourites stored locally with CoreData — _coming_
 
@@ -31,6 +34,8 @@ The app needs a free Unsplash Access Key.
 
 `Config/Secrets.xcconfig` is ignored by git, so the key never reaches the repository.
 
+Without a key the app still builds and runs; the gallery then explains that a key is needed and sends no requests.
+
 The key is copied into the app bundle at build time. That is fine for a demo key; a production app would keep the key on a server and proxy the requests.
 
 ## Running
@@ -38,6 +43,8 @@ The key is copied into the app bundle at build time. That is fine for a demo key
 1. Open `Gallery.xcodeproj` in Xcode.
 2. Select the `Gallery` scheme and an iOS 17+ simulator.
 3. Press **Run** (⌘R). Press **Test** (⌘U) to run the unit tests.
+
+The unit tests never use the network: the test scheme sets a flag that keeps the app's screens off while it hosts the tests.
 
 The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen) and committed, so XcodeGen is only needed when the project structure changes:
 
@@ -50,7 +57,15 @@ xcodegen generate
 MVVM + Coordinator, built with programmatic UIKit.
 
 - **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one coordinator per tab.
-- **ViewModels** hold screen state and logic — _coming_
+- **ViewModels** hold screen state and logic and know nothing about UIKit views.
+  - `GalleryViewModel` publishes one `GalleryViewState` value (content + end-of-list state) through Combine; the view controller draws whatever that value says.
+  - The view controller knows it only as the `GalleryViewModeling` protocol.
+  - Its inputs are `async` methods, so tests simply `await` them. The view controller owns the tasks and cancels them when it goes away.
+  - It drops photos the feed repeats on a later page (a diffable data source crashes on duplicate ids), skips a page made only of repeats, and ignores a page that arrives after a refresh replaced the list. After three pages of repeats in a row it treats the feed as finished, so a feed that only repeats itself cannot use up the request quota.
+  - When two loads of the first page overlap, the one started last decides what is shown.
+  - A load whose task was cancelled is never shown as an error; the screen goes back to what it showed before.
+- **Views** are a `UICollectionView` with a compositional layout and a diffable data source keyed by photo id. The column count comes from the available width, not from the device type.
+- **Dependencies** are created once in `AppDependencies` and passed down through the coordinators' initialisers.
 - **Services** sit behind protocols, so each one can be replaced in tests.
   - `PhotoService` loads the feed. `UnsplashPhotoService` implements it on top of `HTTPClient`, a one-method protocol over `URLSession`.
   - API responses are decoded into `UnsplashPhotoDTO` and converted to the app's own `Photo` model, so an API change stays in one file.
@@ -71,8 +86,8 @@ _Coming: assumptions made and features added beyond the brief._
 
 ```
 Gallery/
-  App/          App entry point, scene lifecycle, root coordinator
-  Core/         Code shared between features: models, networking, photo service, image loading, configuration
+  App/          App entry point, scene lifecycle, root coordinator, dependencies
+  Core/         Code shared between features: models, networking, photo service, image loading, error messages, configuration
   Features/     One folder per screen flow
   Resources/    Assets and Info.plist
 GalleryTests/   Unit tests (Swift Testing)

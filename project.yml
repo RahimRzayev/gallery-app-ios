@@ -87,5 +87,8 @@ schemes:
     test:
       config: Debug
       gatherCoverageData: true
+      # Read by LaunchEnvironment: the app hosting the unit tests keeps its screens off.
+      environmentVariables:
+        GALLERY_HOSTS_UNIT_TESTS: "YES"
       targets:
         - GalleryTests

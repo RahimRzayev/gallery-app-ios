@@ -7,9 +7,19 @@ final class GalleryCoordinator: TabCoordinator {
     var rootViewController: UIViewController { navigationController }
 
     private let navigationController = UINavigationController()
+    private let photoService: any PhotoService
+    private let imageLoader: any ImageLoader
+
+    init(photoService: any PhotoService, imageLoader: any ImageLoader) {
+        self.photoService = photoService
+        self.imageLoader = imageLoader
+    }
 
     func start() {
-        let viewController = GalleryViewController()
+        let viewController = GalleryViewController(
+            viewModel: GalleryViewModel(photoService: photoService),
+            imageLoader: imageLoader
+        )
 
         navigationController.tabBarItem = UITabBarItem(
             title: viewController.title,

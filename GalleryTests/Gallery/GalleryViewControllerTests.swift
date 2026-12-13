@@ -58,6 +58,18 @@ struct GalleryViewControllerTests {
         #expect(await service.requestedPages == [1, 2])
     }
 
+    @Test("tapping a photo reports which photo it was", .timeLimit(.minutes(1)))
+    func reportsTappedPhoto() async {
+        let sut = makeSUT(PhotoServiceStub(pages: [1: Photo.samples(1...3)]))
+        var selected: [Photo.ID] = []
+        sut.onSelectPhoto = { selected.append($0) }
+        await waitUntil { sut.collectionView.numberOfSections == 1 }
+
+        sut.collectionView(sut.collectionView, didSelectItemAt: IndexPath(item: 1, section: 0))
+
+        #expect(selected == ["2"])
+    }
+
     @Test("a screen that goes away cancels the loading it started", .timeLimit(.minutes(1)))
     func cancelsLoadingWhenItGoesAway() async {
         let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)])

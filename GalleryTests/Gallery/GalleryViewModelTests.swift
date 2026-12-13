@@ -109,7 +109,7 @@ struct GalleryViewModelTests {
     )
     func loadsOnePageAtATime() async {
         let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
-        await service.hold(page: 2)
+        await service.holdNextRequest(forPage: 2)
         let firstRequest = Task { await sut.loadNextPageIfNeeded(displayedIndex: 29) }
         await service.waitForRequest(page: 2)
 
@@ -251,7 +251,7 @@ struct GalleryViewModelTests {
     )
     func dropsNextPageOfReplacedList() async {
         let (sut, service) = await makeLoadedSUT(secondPage: Photo.samples(31...60))
-        await service.hold(page: 2)
+        await service.holdNextRequest(forPage: 2)
         let oldNextPage = Task { await sut.loadNextPageIfNeeded(displayedIndex: 29) }
         await service.waitForRequest(page: 2)
         await service.setPage(1, to: Photo.samples(101...130))

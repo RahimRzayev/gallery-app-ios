@@ -3,14 +3,17 @@ import Foundation
 
 /// Stands in for the photo feed: serves canned pages and remembers which pages were asked for.
 ///
-/// A page put on hold keeps its request waiting until released, which lets a test act while
-/// that request is in flight without relying on timing.
+/// `holdNextRequest(forPage:)` keeps the next request for that page waiting until released,
+/// which lets a test act while that request is in flight without relying on timing.
 actor PhotoServiceStub: PhotoService {
     private(set) var requestedPages: [Int] = []
 
     private var pages: [Int: [Photo]]
     private var error: (any Error)?
-    private var heldPages: Set<Int> = []
+    /// Pages whose next request will be held.
+    private var pagesToHold: Set<Int> = []
+    /// Requests being held, by the order they arrived in, with the page each one asked for.
+    private var heldRequests: [Int: Int] = [:]
 
     /// - Parameter pages: Photos by page number. A page that is not listed is empty.
     init(pages: [Int: [Photo]] = [:], error: (any Error)? = nil) {
@@ -27,12 +30,15 @@ actor PhotoServiceStub: PhotoService {
         pages[page] = photos
     }
 
-    func hold(page: Int) {
-        heldPages.insert(page)
+    /// Holds the next request for `page`. Requests after that one go straight through.
+    func holdNextRequest(forPage page: Int) {
+        pagesToHold.insert(page)
     }
 
+    /// Lets the held requests for `page` complete.
     func release(page: Int) {
-        heldPages.remove(page)
+        pagesToHold.remove(page)
+        heldRequests = heldRequests.filter { $0.value != page }
     }
 
     /// Returns once `page` has been requested at least `count` times.
@@ -48,8 +54,12 @@ actor PhotoServiceStub: PhotoService {
         let answer = pages[page] ?? []
         let error = error
 
-        while heldPages.contains(page) {
-            await Task.yield()
+        if pagesToHold.remove(page) != nil {
+            let requestNumber = requestedPages.count
+            heldRequests[requestNumber] = page
+            while heldRequests[requestNumber] != nil {
+                await Task.yield()
+            }
         }
 
         if let error {

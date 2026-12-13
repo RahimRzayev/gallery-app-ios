@@ -14,14 +14,7 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
-        let data: Data
-        let response: HTTPURLResponse
-        do {
-            (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
-        } catch {
-            throw Self.mapConnectionError(error)
-        }
-
+        let (data, response) = try await httpClient.translatedData(for: makePhotosRequest(page: page))
         try validate(response, body: data)
 
         do {
@@ -30,27 +23,6 @@ struct UnsplashPhotoService: PhotoService {
             return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
         } catch {
             throw NetworkError.decodingFailed
-        }
-    }
-
-    /// Translates whatever the HTTP client threw into an error the app can act on, so callers
-    /// only ever see `NetworkError` or cancellation.
-    /// Cancellation stays cancellation, so callers can ignore it instead of showing an error.
-    private static func mapConnectionError(_ error: any Error) -> any Error {
-        switch error {
-        case is CancellationError, is NetworkError:
-            return error
-        case let urlError as URLError:
-            switch urlError.code {
-            case .cancelled:
-                return CancellationError()
-            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost, .dnsLookupFailed:
-                return NetworkError.offline
-            default:
-                return NetworkError.transport(urlError.code)
-            }
-        default:
-            return NetworkError.transport(.unknown)
         }
     }
 
@@ -87,7 +59,7 @@ struct UnsplashPhotoService: PhotoService {
         ]
 
         guard let url = components.url else {
-            throw URLError(.badURL)
+            throw NetworkError.transport(.badURL)
         }
 
         var request = URLRequest(url: url)

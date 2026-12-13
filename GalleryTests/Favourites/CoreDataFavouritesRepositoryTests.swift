@@ -67,6 +67,18 @@ final class CoreDataFavouritesRepositoryTests {
 
         #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
     }
+
+    @Test("the ids of the favourites can be asked for on their own")
+    func reportsFavouriteIDs() async throws {
+        let sut = makeSUT()
+        #expect(try await sut.favouriteIDs().isEmpty)
+
+        try await sut.add(Photo.sample(id: "1"))
+        try await sut.add(Photo.sample(id: "2"))
+        try await sut.remove(id: "1")
+
+        #expect(try await sut.favouriteIDs() == ["2"])
+    }
 }
 
 /// A clock for tests: every reading is one second later than the one before.

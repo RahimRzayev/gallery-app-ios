@@ -29,6 +29,13 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
         }
     }
 
+    func favouriteIDs() async throws -> Set<Photo.ID> {
+        let context = try await context.value
+        return try await context.perform {
+            Set(try context.fetch(FavouritePhotoEntity.idsRequest()).compactMap { $0["id"] as? String })
+        }
+    }
+
     func add(_ photo: Photo) async throws {
         let context = try await context.value
         let addedAt = now()

@@ -26,6 +26,14 @@ final class FavouritePhotoEntity: NSManagedObject {
         NSFetchRequest(entityName: "FavouritePhoto")
     }
 
+    /// A request for the photo ids alone, each as a dictionary with the key `id`. No photo is loaded.
+    static func idsRequest() -> NSFetchRequest<NSDictionary> {
+        let request = NSFetchRequest<NSDictionary>(entityName: "FavouritePhoto")
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["id"]
+        return request
+    }
+
     /// A request for the favourite with this photo id.
     static func request(id: Photo.ID) -> NSFetchRequest<FavouritePhotoEntity> {
         let request = request()

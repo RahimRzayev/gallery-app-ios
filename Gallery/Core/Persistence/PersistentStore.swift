@@ -1,6 +1,10 @@
 import CoreData
 
 /// Opens the app's Core Data database.
+///
+/// A change to the schema needs a new version of the model inside `Gallery.xcdatamodeld`. Core Data then
+/// migrates existing databases when it opens them. Editing the current version in place would make
+/// every database written so far unreadable.
 enum PersistentStore {
     enum OpeningError: Error {
         /// The compiled data model is not in the app bundle.
@@ -24,7 +28,11 @@ enum PersistentStore {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         let container = NSPersistentContainer(name: "Gallery", managedObjectModel: model)
-        container.persistentStoreDescriptions = [NSPersistentStoreDescription(url: url)]
+        let description = NSPersistentStoreDescription(url: url)
+        // Opening, and migrating after a schema change, then happens on Core Data's own queue
+        // instead of holding up the thread that asked.
+        description.shouldAddStoreAsynchronously = true
+        container.persistentStoreDescriptions = [description]
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
             container.loadPersistentStores { _, error in
                 if let error {

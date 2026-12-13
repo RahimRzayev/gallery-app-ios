@@ -30,4 +30,40 @@ final class CachedImageLoaderTests {
 
         #expect(image.size == CGSize(width: 8, height: 6))
     }
+
+    @Test("asking for the same image again does not download it again")
+    func servesRepeatRequestFromMemory() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))
+        let sut = makeSUT(client)
+
+        _ = try await sut.image(for: url)
+        _ = try await sut.image(for: url)
+
+        #expect(await client.requests.count == 1)
+    }
+
+    @Test("an image downloaded earlier is still available after a restart, without the network")
+    func servesImageFromDiskAfterRestart() async throws {
+        let firstLaunch = makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6)))
+        _ = try await firstLaunch.image(for: url)
+
+        let offlineClient = HTTPClientStub(error: URLError(.notConnectedToInternet))
+        let secondLaunch = makeSUT(offlineClient)
+        let image = try await secondLaunch.image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+        #expect(await offlineClient.requests.isEmpty)
+    }
+
+    @Test("stored images are kept apart by URL")
+    func keepsImagesApartByURL() async throws {
+        let otherURL = try #require(URL(string: "https://images.example.com/photo-2?w=200"))
+        _ = try await makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))).image(for: url)
+        _ = try await makeSUT(HTTPClientStub(body: TestImage.pngData(width: 3, height: 5))).image(for: otherURL)
+
+        let afterRestart = makeSUT(HTTPClientStub(error: URLError(.notConnectedToInternet)))
+
+        #expect(try await afterRestart.image(for: url).size == CGSize(width: 8, height: 6))
+        #expect(try await afterRestart.image(for: otherURL).size == CGSize(width: 3, height: 5))
+    }
 }

@@ -1,9 +1,10 @@
 import UIKit
 
-/// Loads images over the network.
+/// Loads images, looking in memory first, then on disk, and only then on the network.
 actor CachedImageLoader: ImageLoader {
     private let httpClient: any HTTPClient
     private let diskStore: DiskImageStore
+    private let memoryCache = NSCache<NSURL, UIImage>()
 
     init(httpClient: any HTTPClient, diskStore: DiskImageStore) {
         self.httpClient = httpClient
@@ -11,11 +12,26 @@ actor CachedImageLoader: ImageLoader {
     }
 
     func image(for url: URL) async throws -> UIImage {
+        if let cached = memoryCache.object(forKey: url as NSURL) {
+            return cached
+        }
+
+        let image = try await loadFromDiskOrNetwork(url)
+        memoryCache.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    private func loadFromDiskOrNetwork(_ url: URL) async throws -> UIImage {
+        if let data = await diskStore.data(for: url), let image = UIImage(data: data) {
+            return image
+        }
+
         let (data, _) = try await httpClient.data(for: URLRequest(url: url))
 
         guard let image = UIImage(data: data) else {
             throw NetworkError.decodingFailed
         }
+        await diskStore.store(data, for: url)
         return image
     }
 }

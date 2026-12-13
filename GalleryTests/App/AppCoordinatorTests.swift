@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 @Suite("AppCoordinator")
 struct AppCoordinatorTests {
-    private let window = UIWindow()
+    private let window = WindowSpy()
     private let sut: AppCoordinator
 
     /// Swift Testing creates a fresh suite value for every test, so each one starts from a clean window.
@@ -17,6 +17,11 @@ struct AppCoordinatorTests {
     @Test("start shows a tab bar as the window root")
     func startShowsTabBar() {
         #expect(window.rootViewController is UITabBarController)
+    }
+
+    @Test("start puts the window on screen, once")
+    func startMakesWindowVisible() {
+        #expect(window.makeKeyAndVisibleCallCount == 1)
     }
 
     @Test("start creates the Gallery and Favourites tabs, in that order")

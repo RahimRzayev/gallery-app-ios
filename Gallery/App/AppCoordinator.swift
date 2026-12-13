@@ -4,10 +4,10 @@ import UIKit
 final class AppCoordinator: Coordinator {
     private(set) var childCoordinators: [any Coordinator] = []
 
-    private let window: UIWindow
+    private let window: any RootWindow
     private let tabBarController = UITabBarController()
 
-    init(window: UIWindow) {
+    init(window: any RootWindow) {
         self.window = window
     }
 

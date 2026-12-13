@@ -1,7 +1,7 @@
 import Foundation
 
 /// Values the app needs that are set at build time (see `Config/Secrets.example.xcconfig`).
-struct AppConfiguration: Equatable, Sendable {
+struct AppConfiguration: Sendable {
     let unsplashAccessKey: String
 
     enum ConfigurationError: Error, Equatable {

@@ -5,15 +5,10 @@ import Testing
 @MainActor
 @Suite("PhotoPagerViewModel")
 struct PhotoPagerViewModelTests {
-    private struct StorageFailure: Error {}
-
     private let source = PhotoListSourceStub(photos: Photo.samples(1...3))
 
-    private func makeSUT(
-        startID: Photo.ID,
-        favouritesStore: FavouritesStore = FavouritesStore(repository: InMemoryFavouritesRepository())
-    ) -> PhotoPagerViewModel {
-        PhotoPagerViewModel(source: source, startID: startID, favouritesStore: favouritesStore)
+    private func makeSUT(startID: Photo.ID) -> PhotoPagerViewModel {
+        PhotoPagerViewModel(source: source, startID: startID)
     }
 
     @Test("the pager opens on the photo that was tapped")
@@ -60,20 +55,5 @@ struct PhotoPagerViewModelTests {
 
         #expect(sut.currentPhoto == Photo.sample(id: "3"))
         #expect(displayedIndexes == [2])
-    }
-
-    @Test("a favourite that could not be saved is passed on to be shown")
-    func passesOnFailedSaves() async {
-        let repository = InMemoryFavouritesRepository()
-        await repository.fail(with: StorageFailure())
-        let store = FavouritesStore(repository: repository)
-        let sut = makeSUT(startID: "1", favouritesStore: store)
-        var reported: [ErrorMessage] = []
-        let subscription = sut.failures.sink { reported.append($0) }
-
-        await store.toggle(Photo.sample(id: "1"))
-
-        #expect(reported == [.favouriteNotSaved])
-        subscription.cancel()
     }
 }

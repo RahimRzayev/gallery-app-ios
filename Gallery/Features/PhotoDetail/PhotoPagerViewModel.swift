@@ -9,9 +9,6 @@ protocol PhotoPagerViewModeling: AnyObject {
     /// Sent when the list changed, so the photos next to the current one may be different now.
     var neighboursChanged: AnyPublisher<Void, Never> { get }
 
-    /// Favourite changes that could not be saved. Each is to be shown once, then forgotten.
-    var failures: AnyPublisher<ErrorMessage, Never> { get }
-
     func photo(before photo: Photo) -> Photo?
     func photo(after photo: Photo) -> Photo?
 
@@ -35,15 +32,11 @@ final class PhotoPagerViewModel: PhotoPagerViewModeling {
         source.photosPublisher.dropFirst().map { _ in () }.eraseToAnyPublisher()
     }
 
-    var failures: AnyPublisher<ErrorMessage, Never> { favouritesStore.failures }
-
     private let source: any PhotoListSource
-    private let favouritesStore: any FavouritesStoring
     private var currentID: Photo.ID
 
-    init(source: any PhotoListSource, startID: Photo.ID, favouritesStore: any FavouritesStoring) {
+    init(source: any PhotoListSource, startID: Photo.ID) {
         self.source = source
-        self.favouritesStore = favouritesStore
         currentID = startID
     }
 

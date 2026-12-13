@@ -18,6 +18,7 @@
 		40C84A8B7C68B32C4EFC52E4 /* UnsplashPhotoServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3101CB1EC40A32F927CD294 /* UnsplashPhotoServiceTests.swift */; };
 		44273769B32B9D5EA2044752 /* AppCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9384767429AC1EB2372ABB2D /* AppCoordinatorTests.swift */; };
 		46D60975A7F1662791B0536A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D27C41136D127D2990A8025 /* Assets.xcassets */; };
+		5070A1DFB23C8FFDFF1EDD39 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25424AB7F24144AD8C67B127 /* TestSupport.swift */; };
 		5970CB569EE86CF24D2F2617 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA22B9EB492E2FA20A503C9C /* AppDelegate.swift */; };
 		6484FA87D5BB0C91880B5BAC /* FavouritesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 437E45450189F75B576EC2ED /* FavouritesCoordinator.swift */; };
 		71AC0A499B06185B8ED0B79B /* NetworkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C46A570FD0EF59F68240C8E /* NetworkError.swift */; };
@@ -55,6 +56,7 @@
 		18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoService.swift; sourceTree = "<group>"; };
 		1CBE0B603C92A592AC270583 /* GalleryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCoordinator.swift; sourceTree = "<group>"; };
 		20C34686C5D05AB9FC451D7F /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPClient.swift; sourceTree = "<group>"; };
+		25424AB7F24144AD8C67B127 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
 		27817665AEA6164FBCE8FE3C /* DiskImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskImageStore.swift; sourceTree = "<group>"; };
 		2CB4F8C2CD472A01D0B1D222 /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
 		2D86B8A12C1A9DCE6CB0638D /* FavouritesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouritesViewController.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 				38EE866148A1344656F5748C /* Configuration */,
 				0198F172A52A63B67537F104 /* ImageLoading */,
 				5B35DB99A5C550B60C6CFB47 /* Networking */,
+				25424AB7F24144AD8C67B127 /* TestSupport.swift */,
 			);
 			path = GalleryTests;
 			sourceTree = "<group>";
@@ -403,6 +406,7 @@
 				A960B955DB3B39F0158ADB12 /* HTTPClientStub.swift in Sources */,
 				D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */,
 				0F1B9680BB220A2F184CA15A /* TestImage.swift in Sources */,
+				5070A1DFB23C8FFDFF1EDD39 /* TestSupport.swift in Sources */,
 				40C84A8B7C68B32C4EFC52E4 /* UnsplashPhotoServiceTests.swift in Sources */,
 				A516AE385614BA4384DAD32A /* WindowSpy.swift in Sources */,
 			);

@@ -1,3 +1,4 @@
+import Combine
 import UIKit
 
 /// Root coordinator: builds the tab bar and starts one coordinator per tab.
@@ -9,6 +10,7 @@ final class AppCoordinator: Coordinator {
     /// One store for the whole app, so a heart tapped in one tab shows in the other.
     private let favouritesStore: any FavouritesStoring
     private let tabBarController = UITabBarController()
+    private var subscriptions: Set<AnyCancellable> = []
 
     init(window: any RootWindow, dependencies: AppDependencies) {
         self.window = window
@@ -37,5 +39,21 @@ final class AppCoordinator: Coordinator {
         tabBarController.viewControllers = tabCoordinators.map(\.rootViewController)
         window.rootViewController = tabBarController
         window.makeKeyAndVisible()
+
+        // Shown from here and not from the screen with the heart: the save can fail after that screen has gone.
+        favouritesStore.failures
+            .sink { [weak self] message in self?.showAlert(for: message) }
+            .store(in: &subscriptions)
+    }
+
+    private func showAlert(for message: ErrorMessage) {
+        var topViewController: UIViewController = tabBarController
+        while let presented = topViewController.presentedViewController {
+            topViewController = presented
+        }
+        // One alert at a time: a second failure while one is on screen says nothing new.
+        guard !(topViewController is UIAlertController) else { return }
+
+        topViewController.present(UIAlertController(message: message), animated: true)
     }
 }

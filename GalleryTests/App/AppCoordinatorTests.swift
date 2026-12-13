@@ -5,6 +5,8 @@ import UIKit
 @MainActor
 @Suite("AppCoordinator")
 struct AppCoordinatorTests {
+    private struct StorageFailure: Error {}
+
     private let window = WindowSpy()
     private let favouritesRepository = InMemoryFavouritesRepository()
     private let sut: AppCoordinator
@@ -37,6 +39,42 @@ struct AppCoordinatorTests {
         await favouritesRepository.waitForCalls()
 
         #expect(await favouritesRepository.calls == [.favouriteIDs])
+    }
+
+    @Test("a favourite that cannot be saved is explained in an alert", .timeLimit(.minutes(1)))
+    func explainsFailedSaves() async throws {
+        // UIKit presents nothing from a screen that is not in a window, so this test uses a real one.
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let realWindow = UIWindow(windowScene: scene)
+        defer { realWindow.isHidden = true }
+        let repository = InMemoryFavouritesRepository()
+        await repository.fail(with: StorageFailure())
+        let app = AppCoordinator(
+            window: realWindow,
+            dependencies: AppDependencies(
+                photoService: PhotoServiceStub(pages: [1: Photo.samples(1...3)]),
+                imageLoader: ImageLoaderStub(),
+                favouritesRepository: repository
+            )
+        )
+        app.start()
+        let tabBarController = try #require(realWindow.rootViewController as? UITabBarController)
+        let navigationController = try #require(tabBarController.viewControllers?.first as? UINavigationController)
+        let gallery = try #require(navigationController.viewControllers.first as? GalleryViewController)
+        gallery.loadViewIfNeeded()
+        await waitUntil { gallery.collectionView.numberOfSections == 1 }
+
+        gallery.onSelectPhoto?("1")
+        let pager = try #require(navigationController.viewControllers.last as? PhotoPagerViewController)
+        pager.loadViewIfNeeded()
+        let page = try #require(pager.currentPage)
+        page.loadViewIfNeeded()
+        page.favouriteButton.sendActions(for: .primaryActionTriggered)
+        await waitUntil { tabBarController.presentedViewController is UIAlertController }
+
+        let alert = tabBarController.presentedViewController as? UIAlertController
+        #expect(alert?.title == "Couldn't update favourites")
+        #expect(!page.favouriteButton.isSelected, "the heart is back to what storage holds")
     }
 
     @Test("start creates the Gallery and Favourites tabs, in that order")

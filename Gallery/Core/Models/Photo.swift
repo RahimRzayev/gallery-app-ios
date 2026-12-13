@@ -23,9 +23,9 @@ extension Photo {
 
     /// The same image in the sizes the app displays.
     struct ImageURLs: Hashable, Sendable {
-        /// About 200 px wide: grid cells.
+        /// About 200 px wide.
         let thumbnail: URL
-        /// About 400 px wide: larger grid cells on iPad.
+        /// About 400 px wide: grid cells.
         let small: URL
         /// About 1080 px wide: the detail screen.
         let regular: URL

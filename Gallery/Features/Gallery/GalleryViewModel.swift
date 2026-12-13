@@ -14,6 +14,8 @@ final class GalleryViewModel {
     private let refreshFailureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let photoService: any PhotoService
     private var nextPageNumber = 1
+    /// Goes up each time a load of the first page starts, so a load overtaken by a later one can be recognised.
+    private var firstPageLoadCount = 0
     /// Goes up each time the list is replaced, so a page requested for an earlier list can be recognised.
     private var listGeneration = 0
     /// Ids already in the list. The feed shifts while it is being read, so a later page can repeat a photo.
@@ -27,26 +29,47 @@ final class GalleryViewModel {
     func loadFirstPage() async {
         state.content = .loading
 
-        do {
-            startList(with: try await photoService.fetchPhotos(page: 1))
-        } catch {
+        switch await fetchFirstPage() {
+        case .success(let photos)?:
+            startList(with: photos)
+        case .failure(let error)?:
             state.content = .failed(ErrorMessage(error: error))
+        case nil:
+            break
         }
     }
 
     /// Replaces the list with the current first page. The photos on screen stay until it arrives,
     /// and stay for good if it does not.
     func refresh() async {
-        do {
-            startList(with: try await photoService.fetchPhotos(page: 1))
-        } catch {
+        switch await fetchFirstPage() {
+        case .success(let photos)?:
+            startList(with: photos)
+        case .failure(let error)?:
             let message = ErrorMessage(error: error)
             if state.photos.isEmpty {
                 state.content = .failed(message)
             } else {
                 refreshFailureSubject.send(message)
             }
+        case nil:
+            break
         }
+    }
+
+    /// Fetches the first page. Returns `nil` when another load of the first page started meanwhile:
+    /// the one started last decides what is shown, whichever finishes first.
+    private func fetchFirstPage() async -> Result<[Photo], any Error>? {
+        firstPageLoadCount += 1
+        let load = firstPageLoadCount
+
+        let result: Result<[Photo], any Error>
+        do {
+            result = .success(try await photoService.fetchPhotos(page: 1))
+        } catch {
+            result = .failure(error)
+        }
+        return load == firstPageLoadCount ? result : nil
     }
 
     private func startList(with firstPage: [Photo]) {

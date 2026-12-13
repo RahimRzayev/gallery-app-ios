@@ -51,6 +51,49 @@ struct GalleryViewModelTests {
         #expect(sut.state.content == .photos(Photo.samples(1...3)))
     }
 
+    @Test(
+        "when two loads of the first page overlap, the one started last decides what is shown",
+        .timeLimit(.minutes(1))
+    )
+    func latestFirstPageLoadWins() async {
+        let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)], error: NetworkError.offline)
+        let sut = makeSUT(service)
+        await service.holdNextRequest(forPage: 1)
+        let failingLoad = Task { await sut.loadFirstPage() }
+        await service.waitForRequest(page: 1)
+        await service.fail(with: nil)
+
+        await sut.refresh()
+        await service.release(page: 1)
+        await failingLoad.value
+
+        #expect(sut.state.content == .photos(Photo.samples(1...3)))
+    }
+
+    @Test(
+        "a load of the first page that was overtaken shows nothing, even when it finishes first",
+        .timeLimit(.minutes(1))
+    )
+    func overtakenFirstPageLoadShowsNothing() async {
+        let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)])
+        let sut = makeSUT(service)
+        await service.holdNextRequest(forPage: 1)
+        let olderLoad = Task { await sut.loadFirstPage() }
+        await service.waitForRequest(page: 1)
+        await service.setPage(1, to: Photo.samples(101...103))
+        await service.holdNextRequest(forPage: 1)
+        let newerLoad = Task { await sut.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+
+        await service.releaseOldestRequest(forPage: 1)
+        await olderLoad.value
+        #expect(sut.state.content == .loading)
+
+        await service.release(page: 1)
+        await newerLoad.value
+        #expect(sut.state.content == .photos(Photo.samples(101...103)))
+    }
+
     // MARK: - Next pages
 
     /// A view model that already shows photos 1 to 30, over a feed whose second page is `secondPage`.

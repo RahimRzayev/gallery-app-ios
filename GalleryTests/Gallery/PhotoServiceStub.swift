@@ -41,6 +41,13 @@ actor PhotoServiceStub: PhotoService {
         heldRequests = heldRequests.filter { $0.value != page }
     }
 
+    /// Lets the held request for `page` that arrived first complete. Later ones stay held.
+    func releaseOldestRequest(forPage page: Int) {
+        guard let oldest = heldRequests.filter({ $0.value == page }).keys.min() else { return }
+
+        heldRequests[oldest] = nil
+    }
+
     /// Returns once `page` has been requested at least `count` times.
     func waitForRequest(page: Int, count: Int = 1) async {
         while requestedPages.count(where: { $0 == page }) < count {

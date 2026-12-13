@@ -18,8 +18,8 @@ struct UnsplashPhotoService: PhotoService {
         let response: HTTPURLResponse
         do {
             (data, response) = try await httpClient.data(for: makePhotosRequest(page: page))
-        } catch let error as URLError {
-            throw Self.appError(for: error)
+        } catch {
+            throw Self.mapConnectionError(error)
         }
 
         try validate(response)
@@ -33,16 +33,24 @@ struct UnsplashPhotoService: PhotoService {
         }
     }
 
-    /// Translates a `URLSession` failure into an error the app can act on.
+    /// Translates whatever the HTTP client threw into an error the app can act on, so callers
+    /// only ever see `NetworkError` or cancellation.
     /// Cancellation stays cancellation, so callers can ignore it instead of showing an error.
-    private static func appError(for error: URLError) -> any Error {
-        switch error.code {
-        case .cancelled:
-            CancellationError()
-        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
-            NetworkError.offline
+    private static func mapConnectionError(_ error: any Error) -> any Error {
+        switch error {
+        case is CancellationError, is NetworkError:
+            return error
+        case let urlError as URLError:
+            switch urlError.code {
+            case .cancelled:
+                return CancellationError()
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost, .dnsLookupFailed:
+                return NetworkError.offline
+            default:
+                return NetworkError.transport(urlError.code)
+            }
         default:
-            NetworkError.transport(error.code)
+            return NetworkError.transport(.unknown)
         }
     }
 

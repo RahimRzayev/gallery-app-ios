@@ -129,7 +129,10 @@ struct UnsplashPhotoServiceTests {
 
     @Test(
         "losing the connection is reported as being offline",
-        arguments: [URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed]
+        arguments: [
+            URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
+            .cannotFindHost, .dnsLookupFailed
+        ]
     )
     func fetchPhotosReportsOffline(code: URLError.Code) async {
         let sut = makeSUT(HTTPClientStub(error: URLError(code)))
@@ -151,6 +154,25 @@ struct UnsplashPhotoServiceTests {
     @Test("a cancelled request reports cancellation, not a network failure")
     func fetchPhotosReportsCancellation() async {
         let sut = makeSUT(HTTPClientStub(error: URLError(.cancelled)))
+
+        await #expect(throws: CancellationError.self) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("a failure the network layer does not recognise is still reported as a network error")
+    func fetchPhotosReportsUnrecognisedFailure() async {
+        struct UnrecognisedFailure: Error {}
+        let sut = makeSUT(HTTPClientStub(error: UnrecognisedFailure()))
+
+        await #expect(throws: NetworkError.transport(.unknown)) {
+            try await sut.fetchPhotos(page: 1)
+        }
+    }
+
+    @Test("cancelling the surrounding task reports cancellation, not a network failure")
+    func fetchPhotosReportsTaskCancellation() async {
+        let sut = makeSUT(HTTPClientStub(error: CancellationError()))
 
         await #expect(throws: CancellationError.self) {
             try await sut.fetchPhotos(page: 1)

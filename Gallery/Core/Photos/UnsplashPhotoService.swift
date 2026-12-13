@@ -2,6 +2,9 @@ import Foundation
 
 /// Loads the photo feed from the Unsplash "List Photos" endpoint.
 struct UnsplashPhotoService: PhotoService {
+    /// Photos per request, as the brief requires.
+    static let pageSize = 30
+
     private let httpClient: any HTTPClient
     private let accessKey: String
 
@@ -11,19 +14,31 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
+        let (data, _) = try await httpClient.data(for: makePhotosRequest(page: page))
+
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+    }
+
+    private func makePhotosRequest(page: Int) throws -> URLRequest {
         var components = URLComponents()
         components.scheme = "https"
         components.host = "api.unsplash.com"
         components.path = "/photos"
+        components.queryItems = [
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "per_page", value: String(Self.pageSize))
+        ]
 
         guard let url = components.url else {
             throw URLError(.badURL)
         }
 
-        let (data, _) = try await httpClient.data(for: URLRequest(url: url))
-
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("Client-ID \(accessKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("v1", forHTTPHeaderField: "Accept-Version")
+        return request
     }
 }

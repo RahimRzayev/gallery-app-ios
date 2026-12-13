@@ -44,4 +44,33 @@ struct UnsplashPhotoServiceTests {
         #expect(photos.last?.description == nil)
         #expect(photos.last?.title == "Woman in sunglasses and fur coat")
     }
+
+    @Test("fetchPhotos asks the List Photos endpoint for the requested page, 30 photos at a time")
+    func fetchPhotosRequestsThePage() async throws {
+        let client = HTTPClientStub(body: PhotoFixtures.twoPhotosJSON)
+        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+
+        _ = try await sut.fetchPhotos(page: 3)
+
+        let request = try #require(await client.requests.first)
+        let components = try #require(request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
+        #expect(components.scheme == "https")
+        #expect(components.host == "api.unsplash.com")
+        #expect(components.path == "/photos")
+        #expect(components.queryItems?.contains(URLQueryItem(name: "page", value: "3")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "per_page", value: "30")) == true)
+        #expect(request.httpMethod == "GET")
+    }
+
+    @Test("fetchPhotos identifies the app with its access key and pins the API version")
+    func fetchPhotosAuthorisesTheRequest() async throws {
+        let client = HTTPClientStub(body: PhotoFixtures.twoPhotosJSON)
+        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+
+        _ = try await sut.fetchPhotos(page: 1)
+
+        let request = try #require(await client.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Client-ID test-key")
+        #expect(request.value(forHTTPHeaderField: "Accept-Version") == "v1")
+    }
 }

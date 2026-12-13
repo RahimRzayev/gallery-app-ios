@@ -1,0 +1,51 @@
+import Foundation
+
+/// The long-lived services of the app. Built once at launch and handed down to the coordinators,
+/// so no screen reaches for a global.
+struct AppDependencies: Sendable {
+    let photoService: any PhotoService
+    let imageLoader: any ImageLoader
+}
+
+extension AppDependencies {
+    /// The real services: Unsplash over the network, images cached in the caches folder.
+    static func live() -> AppDependencies {
+        let accessKey = try? AppConfiguration.load().unsplashAccessKey
+
+        // Images get their own session without `URLCache`: `DiskImageStore` already keeps them,
+        // and caching in both places would store every image twice.
+        let imageSessionConfiguration = URLSessionConfiguration.default
+        imageSessionConfiguration.urlCache = nil
+        imageSessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
+
+        let imageStore = DiskImageStore(directory: URL.cachesDirectory.appending(path: "Images"))
+        // The store only shrinks when asked to. Once per launch is enough, and it need not delay the first screen.
+        Task(priority: .utility) {
+            await imageStore.trim()
+        }
+
+        return AppDependencies(
+            photoService: makePhotoService(accessKey: accessKey, httpClient: URLSessionHTTPClient()),
+            imageLoader: CachedImageLoader(
+                httpClient: URLSessionHTTPClient(session: URLSession(configuration: imageSessionConfiguration)),
+                diskStore: imageStore
+            )
+        )
+    }
+
+    /// - Parameter accessKey: The Unsplash access key, or `nil` when the project was built without one.
+    static func makePhotoService(accessKey: String?, httpClient: any HTTPClient) -> any PhotoService {
+        guard let accessKey else {
+            return MissingAccessKeyPhotoService()
+        }
+        return UnsplashPhotoService(httpClient: httpClient, accessKey: accessKey)
+    }
+}
+
+/// The photo feed of an app built without an access key: every request fails the way a rejected key does,
+/// so a fresh clone shows "add your key" instead of crashing or sending a request that cannot succeed.
+struct MissingAccessKeyPhotoService: PhotoService {
+    func fetchPhotos(page: Int) async throws -> [Photo] {
+        throw NetworkError.unauthorized
+    }
+}

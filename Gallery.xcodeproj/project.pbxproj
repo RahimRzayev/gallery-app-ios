@@ -69,6 +69,7 @@
 		BFE8C61DE2E0970FAA259B49 /* GalleryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E49DE5B43AC43E84F5519F /* GalleryViewController.swift */; };
 		C18C0466B3DEB7E257158CC8 /* DiskImageStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32935498CFBCC500AA6EE3EA /* DiskImageStoreTests.swift */; };
 		C2E588C2245C9C0711FF8731 /* GalleryGridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25C015A471D90723B1203B1C /* GalleryGridLayout.swift */; };
+		C971622176811147AB5DA84F /* GalleryCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12991214DF4D305A197A6019 /* GalleryCoordinatorTests.swift */; };
 		CB3E6CA005D4578BAC51D2DA /* ImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC31923F9430767E2C408847 /* ImageLoader.swift */; };
 		D1701240205FE6AD10BEDE47 /* PhotoFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C3BDCB19FDC6FF407E0286 /* PhotoFixtures.swift */; };
 		D31E8EFB0665961709E8FE17 /* LaunchEnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F543420B3243B26771AFF451 /* LaunchEnvironmentTests.swift */; };
@@ -98,6 +99,7 @@
 /* Begin PBXFileReference section */
 		0E22E144153464FA4A490CD0 /* TestImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestImage.swift; sourceTree = "<group>"; };
 		12872D65AE6A856F35F15064 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		12991214DF4D305A197A6019 /* GalleryCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCoordinatorTests.swift; sourceTree = "<group>"; };
 		1701D020292050DA44DC2163 /* ErrorMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorMessage.swift; sourceTree = "<group>"; };
 		18500C9873EDB6EF4557CB87 /* UnsplashPhotoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsplashPhotoService.swift; sourceTree = "<group>"; };
 		1CBE0B603C92A592AC270583 /* GalleryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCoordinator.swift; sourceTree = "<group>"; };
@@ -355,6 +357,7 @@
 		7BA895DB386403B700177F8E /* Gallery */ = {
 			isa = PBXGroup;
 			children = (
+				12991214DF4D305A197A6019 /* GalleryCoordinatorTests.swift */,
 				F7B7808E2C67491682E2FACF /* GalleryFooterViewTests.swift */,
 				34F4016B63BCB98A1114E347 /* GalleryGridLayoutTests.swift */,
 				FCF48A19DE49BDDF6E62C3C0 /* GalleryViewControllerTests.swift */,
@@ -607,6 +610,7 @@
 				277793201A3EF947F4F5ED72 /* ErrorMessageTests.swift in Sources */,
 				DC85E15C88A900878112BE1C /* FavouriteButtonTests.swift in Sources */,
 				2A48F951071CC5028D9B645F /* FavouritesStoreTests.swift in Sources */,
+				C971622176811147AB5DA84F /* GalleryCoordinatorTests.swift in Sources */,
 				F6CE7043BD7168D871D5ACE6 /* GalleryFooterViewTests.swift in Sources */,
 				8CCA86DF233BA81DFCFB6318 /* GalleryGridLayoutTests.swift in Sources */,
 				30D8BF00151AE26FF49D4590 /* GalleryViewControllerTests.swift in Sources */,

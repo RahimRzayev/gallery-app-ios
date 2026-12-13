@@ -23,7 +23,11 @@ final class AppCoordinator: Coordinator {
         }
 
         let tabCoordinators: [any TabCoordinator] = [
-            GalleryCoordinator(photoService: dependencies.photoService, imageLoader: dependencies.imageLoader),
+            GalleryCoordinator(
+                photoService: dependencies.photoService,
+                imageLoader: dependencies.imageLoader,
+                favouritesStore: favouritesStore
+            ),
             FavouritesCoordinator()
         ]
 

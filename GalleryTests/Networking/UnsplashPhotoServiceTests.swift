@@ -4,12 +4,13 @@ import Testing
 
 @Suite("UnsplashPhotoService")
 struct UnsplashPhotoServiceTests {
+    private func makeSUT(_ client: HTTPClientStub) -> UnsplashPhotoService {
+        UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+    }
+
     @Test("fetchPhotos returns the photos the API sent, in the same order")
     func fetchPhotosReturnsPhotos() async throws {
-        let sut = UnsplashPhotoService(
-            httpClient: HTTPClientStub(body: PhotoFixtures.twoPhotosJSON),
-            accessKey: "test-key"
-        )
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.twoPhotosJSON))
 
         let photos = try await sut.fetchPhotos(page: 1)
 
@@ -34,10 +35,7 @@ struct UnsplashPhotoServiceTests {
 
     @Test("a photo without a description has none, instead of failing the whole page")
     func fetchPhotosKeepsMissingDescriptionEmpty() async throws {
-        let sut = UnsplashPhotoService(
-            httpClient: HTTPClientStub(body: PhotoFixtures.twoPhotosJSON),
-            accessKey: "test-key"
-        )
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.twoPhotosJSON))
 
         let photos = try await sut.fetchPhotos(page: 1)
 
@@ -48,7 +46,7 @@ struct UnsplashPhotoServiceTests {
     @Test("fetchPhotos asks the List Photos endpoint for the requested page, 30 photos at a time")
     func fetchPhotosRequestsThePage() async throws {
         let client = HTTPClientStub(body: PhotoFixtures.twoPhotosJSON)
-        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+        let sut = makeSUT(client)
 
         _ = try await sut.fetchPhotos(page: 3)
 
@@ -65,7 +63,7 @@ struct UnsplashPhotoServiceTests {
     @Test("fetchPhotos identifies the app with its access key and pins the API version")
     func fetchPhotosAuthorisesTheRequest() async throws {
         let client = HTTPClientStub(body: PhotoFixtures.twoPhotosJSON)
-        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+        let sut = makeSUT(client)
 
         _ = try await sut.fetchPhotos(page: 1)
 
@@ -84,7 +82,7 @@ struct UnsplashPhotoServiceTests {
         ]
     )
     func fetchPhotosReportsHTTPFailure(statusCode: Int, expected: NetworkError) async {
-        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(statusCode: statusCode), accessKey: "test-key")
+        let sut = makeSUT(HTTPClientStub(statusCode: statusCode))
 
         await #expect(throws: expected) {
             try await sut.fetchPhotos(page: 1)
@@ -94,7 +92,7 @@ struct UnsplashPhotoServiceTests {
     @Test("using up the hourly request quota is reported as rate limiting")
     func fetchPhotosReportsRateLimit() async {
         let client = HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "0"])
-        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+        let sut = makeSUT(client)
 
         await #expect(throws: NetworkError.rateLimited) {
             try await sut.fetchPhotos(page: 1)
@@ -104,7 +102,7 @@ struct UnsplashPhotoServiceTests {
     @Test("a 403 with quota left is not mistaken for rate limiting")
     func fetchPhotosKeepsOtherForbiddenResponsesApart() async {
         let client = HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "12"])
-        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+        let sut = makeSUT(client)
 
         await #expect(throws: NetworkError.unexpectedStatus(403)) {
             try await sut.fetchPhotos(page: 1)
@@ -114,7 +112,7 @@ struct UnsplashPhotoServiceTests {
     @Test("a response the app cannot read is reported as a decoding failure")
     func fetchPhotosReportsUnreadableResponse() async {
         let client = HTTPClientStub(body: Data(#"{"errors": ["unexpected shape"]}"#.utf8))
-        let sut = UnsplashPhotoService(httpClient: client, accessKey: "test-key")
+        let sut = makeSUT(client)
 
         await #expect(throws: NetworkError.decodingFailed) {
             try await sut.fetchPhotos(page: 1)
@@ -126,7 +124,7 @@ struct UnsplashPhotoServiceTests {
         arguments: [URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed]
     )
     func fetchPhotosReportsOffline(code: URLError.Code) async {
-        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(code)), accessKey: "test-key")
+        let sut = makeSUT(HTTPClientStub(error: URLError(code)))
 
         await #expect(throws: NetworkError.offline) {
             try await sut.fetchPhotos(page: 1)
@@ -135,7 +133,7 @@ struct UnsplashPhotoServiceTests {
 
     @Test("any other connection problem keeps its cause")
     func fetchPhotosReportsTransportFailure() async {
-        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(.timedOut)), accessKey: "test-key")
+        let sut = makeSUT(HTTPClientStub(error: URLError(.timedOut)))
 
         await #expect(throws: NetworkError.transport(.timedOut)) {
             try await sut.fetchPhotos(page: 1)
@@ -144,7 +142,7 @@ struct UnsplashPhotoServiceTests {
 
     @Test("a cancelled request reports cancellation, not a network failure")
     func fetchPhotosReportsCancellation() async {
-        let sut = UnsplashPhotoService(httpClient: HTTPClientStub(error: URLError(.cancelled)), accessKey: "test-key")
+        let sut = makeSUT(HTTPClientStub(error: URLError(.cancelled)))
 
         await #expect(throws: CancellationError.self) {
             try await sut.fetchPhotos(page: 1)

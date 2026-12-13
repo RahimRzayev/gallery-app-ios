@@ -5,7 +5,7 @@ import Combine
 /// A load whose task was cancelled is never shown as a failure: whoever cancelled it stopped waiting
 /// for the answer. The screen goes back to what it showed before the load.
 @MainActor
-final class GalleryViewModel: GalleryViewModeling {
+final class GalleryViewModel: GalleryViewModeling, PhotoListSource {
     /// The next page is asked for once a photo this close to the end of the list is shown.
     static let nextPageThreshold = 10
     /// After this many pages in a row with nothing new, the feed is treated as finished.
@@ -156,6 +156,16 @@ final class GalleryViewModel: GalleryViewModeling {
 
         state.nextPage = .finished
     }
+
+    // MARK: - PhotoListSource
+
+    var photos: [Photo] { state.photos }
+
+    var photosPublisher: AnyPublisher<[Photo], Never> {
+        $state.map(\.photos).removeDuplicates().eraseToAnyPublisher()
+    }
+
+    // MARK: - Repeats
 
     /// Returns the photos of `page` that are not in the list yet, and remembers them as shown.
     private func removingShownPhotos(from page: [Photo]) -> [Photo] {

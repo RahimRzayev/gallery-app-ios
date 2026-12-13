@@ -246,6 +246,19 @@ struct GalleryViewModelTests {
         #expect(sut.state.content == .photos(Photo.samples(1...60)))
     }
 
+    @Test("the photos are also offered as a plain list that grows with each page")
+    func offersPhotosAsAList() async {
+        let (sut, _) = await makeLoadedGalleryViewModel(secondPage: Photo.samples(31...60))
+        var published: [[Photo]] = []
+        let subscription = sut.photosPublisher.sink { published.append($0) }
+
+        await sut.loadNextPageIfNeeded(displayedIndex: 29)
+
+        #expect(sut.photos == Photo.samples(1...60))
+        #expect(published == [Photo.samples(1...30), Photo.samples(1...60)])
+        subscription.cancel()
+    }
+
     @Test("a loaded page reaches the screen as one change, never as photos with a spinner still under them")
     func publishesEachPageOnce() async {
         let (sut, _) = await makeLoadedGalleryViewModel(secondPage: Photo.samples(31...60))

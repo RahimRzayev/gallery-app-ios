@@ -51,7 +51,11 @@ MVVM + Coordinator, built with programmatic UIKit.
 
 - **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one coordinator per tab.
 - **ViewModels** hold screen state and logic — _coming_
-- **Services** (networking, image loading, storage) sit behind protocols — _coming_
+- **Services** sit behind protocols, so each one can be replaced in tests.
+  - `PhotoService` loads the feed. `UnsplashPhotoService` implements it on top of `HTTPClient`, a one-method protocol over `URLSession`.
+  - API responses are decoded into `UnsplashPhotoDTO` and converted to the app's own `Photo` model, so an API change stays in one file.
+  - Failures are mapped to `NetworkError` (`offline`, `unauthorized`, `rateLimited`, …). A cancelled request stays a `CancellationError`, so screens can ignore it.
+  - Image loading and storage — _coming_
 
 A fuller overview and the reasons behind each decision — _coming_
 
@@ -64,7 +68,7 @@ _Coming: assumptions made and features added beyond the brief._
 ```
 Gallery/
   App/          App entry point, scene lifecycle, root coordinator
-  Core/         Code shared between features
+  Core/         Code shared between features: models, networking, photo service, configuration
   Features/     One folder per screen flow
   Resources/    Assets and Info.plist
 GalleryTests/   Unit tests (Swift Testing)

@@ -6,6 +6,7 @@ import UIKit
 @Suite("AppCoordinator")
 struct AppCoordinatorTests {
     private let window = WindowSpy()
+    private let favouritesRepository = InMemoryFavouritesRepository()
     private let sut: AppCoordinator
 
     /// Swift Testing creates a fresh suite value for every test, so each one starts from a clean window.
@@ -15,7 +16,7 @@ struct AppCoordinatorTests {
             dependencies: AppDependencies(
                 photoService: PhotoServiceStub(),
                 imageLoader: ImageLoaderStub(),
-                favouritesRepository: InMemoryFavouritesRepository()
+                favouritesRepository: favouritesRepository
             )
         )
         sut.start()
@@ -29,6 +30,13 @@ struct AppCoordinatorTests {
     @Test("start puts the window on screen, once")
     func startMakesWindowVisible() {
         #expect(window.makeKeyAndVisibleCallCount == 1)
+    }
+
+    @Test("start reads the favourites from storage", .timeLimit(.minutes(1)))
+    func startLoadsFavourites() async {
+        await favouritesRepository.waitForCalls()
+
+        #expect(await favouritesRepository.calls == [.favouriteIDs])
     }
 
     @Test("start creates the Gallery and Favourites tabs, in that order")

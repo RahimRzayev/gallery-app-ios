@@ -26,6 +26,8 @@ final class CoreDataFavouritesRepository: FavouritesRepository {
     func add(_ photo: Photo) async throws {
         let context = try await context.value
         try await context.perform {
+            guard try context.count(for: FavouritePhotoEntity.request(id: photo.id)) == 0 else { return }
+
             FavouritePhotoEntity(context: context).fill(from: photo, addedAt: Date())
             try context.save()
         }

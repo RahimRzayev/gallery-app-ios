@@ -25,6 +25,13 @@ final class FavouritePhotoEntity: NSManagedObject {
     static func request() -> NSFetchRequest<FavouritePhotoEntity> {
         NSFetchRequest(entityName: "FavouritePhoto")
     }
+
+    /// A request for the favourite with this photo id.
+    static func request(id: Photo.ID) -> NSFetchRequest<FavouritePhotoEntity> {
+        let request = request()
+        request.predicate = NSPredicate(format: "id == %@", id)
+        return request
+    }
 }
 
 extension FavouritePhotoEntity {

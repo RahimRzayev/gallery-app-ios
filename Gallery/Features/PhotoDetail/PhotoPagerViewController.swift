@@ -60,23 +60,6 @@ final class PhotoPagerViewController: UIViewController {
             .store(in: &subscriptions)
     }
 
-    override func viewIsAppearing(_ animated: Bool) {
-        super.viewIsAppearing(animated)
-
-        letPagingGoBeforeBackSwipe()
-    }
-
-    /// Since iOS 26 a swipe to the right anywhere on a screen goes back. On this screen that swipe
-    /// means "previous photo", so paging gets the first say. The swipe from the screen's edge still goes back.
-    private func letPagingGoBeforeBackSwipe() {
-        guard #available(iOS 26, *),
-              let backSwipe = navigationController?.interactiveContentPopGestureRecognizer,
-              let pagingScrollView = pageViewController.view.subviews.lazy.compactMap({ $0 as? UIScrollView }).first
-        else { return }
-
-        backSwipe.require(toFail: pagingScrollView.panGestureRecognizer)
-    }
-
     /// Makes the page controller ask again which photos are next to the current one.
     ///
     /// It remembers the answers it got, including "nothing after this one" at the end of the list.

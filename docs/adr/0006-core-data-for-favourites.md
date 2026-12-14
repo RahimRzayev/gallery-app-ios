@@ -32,5 +32,5 @@ The brief asks for favourites stored on the device and prefers Core Data. The Fa
 - `Gallery/Core/Favourites/CoreDataFavouritesRepository.swift`: the context, merge policy and rollback.
 - `Gallery/Core/Favourites/FavouritePhotoEntity.swift`: the row and its mapping to `Photo`.
 - `Gallery/Core/Persistence/PersistentStore.swift`: opening the store in the background.
-- `Gallery/Core/Persistence/Gallery.xcdatamodeld/Gallery.xcdatamodel/contents`: the schema and its uniqueness rule.
+- `Gallery/Core/Persistence/Gallery.xcdatamodeld/Gallery.xcdatamodel/contents`: the first version of the schema and its uniqueness rule. The second version adds collections (see 0015).
 - `GalleryTests/Favourites/CoreDataFavouritesRepositoryTests.swift`: tests on real database files.

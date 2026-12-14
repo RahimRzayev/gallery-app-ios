@@ -18,3 +18,4 @@ These records explain the main decisions behind the Gallery app. Each one states
 | [0012](0012-access-key-in-xcconfig.md) | Access key in an xcconfig | The key lives in a git-ignored file; without one the app builds and explains what is missing. |
 | [0013](0013-testing-approach.md) | Testing approach | Swift Testing, hand-written stubs, no network, screens off while hosting tests, time limits on waiting tests. |
 | [0014](0014-dependencies-through-initialisers.md) | Dependencies through initialisers | Services built once in `AppDependencies` and passed down; no singletons of the app's own. |
+| [0015](0015-collections-of-favourites.md) | Collections of favourites | A second data model version adds named collections; the store keeps them in step like the favourites. |

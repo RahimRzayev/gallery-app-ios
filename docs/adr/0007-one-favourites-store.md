@@ -7,12 +7,12 @@ The detail heart, the gallery badge and the Favourites grid all show favourites,
 
 ## Decision
 `FavouritesStore` is one `@MainActor` object for the whole app, made by `AppCoordinator`.
-- It holds the favourites as photos, newest first, and publishes them with Combine.
+- It holds the favourites as photos, newest first, and publishes them with Combine. Since 0015 it holds their collections the same way.
 - A change shows at once. The store then runs the save itself, after the one before it, so a tap just before leaving a screen is still saved.
 - When nothing is being saved, what is shown is set to what storage holds. This one rule undoes a failed save.
 - A failed save is sent on `failures`. `AppCoordinator` shows it as an alert, one at a time, on top of whatever screen is showing.
 - `FavouritesAvailability` has three states: `loading`, `available`, `unavailable`. A broken database is never shown as "no favourites".
-- Screens see one of two protocols: `FavouritesStoring` (ids, toggle) or `FavouritesListing` (photos, availability, remove).
+- Screens see the store through small protocols: `FavouritesStoring` (ids, toggle), `FavouritesListing` (photos, availability, remove) and, since collections were added, `FavouriteCollectionsManaging` (see 0015).
 
 ## Alternatives considered
 - Each screen reads the database itself: the list could be read before a save lands and disagree with the hearts.

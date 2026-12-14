@@ -245,7 +245,7 @@ final class PhotoDetailViewController: UIViewController {
         imageLoad = Task { [weak self, imageLoader] in
             var image = try? await imageLoader.image(for: content.imageURL)
             let isFullImage = image != nil
-            if image == nil, await self?.imageView.image == nil {
+            if image == nil, self?.showsNoPicture == true {
                 // Without a connection the smaller picture may still be on disk. It beats an empty page.
                 image = try? await imageLoader.image(for: content.previewURL)
             }
@@ -259,6 +259,8 @@ final class PhotoDetailViewController: UIViewController {
             }
         }
     }
+
+    private var showsNoPicture: Bool { imageView.image == nil }
 
     private func show(_ image: UIImage, isFullImage: Bool, animated: Bool) {
         showsFullImage = isFullImage

@@ -7,11 +7,20 @@ final class GalleryViewController: UIViewController {
         case photos
     }
 
+    /// What a grid shows: the feed, or the photos found for some words.
+    enum Kind: Equatable {
+        case feed
+        case searchResults(query: String)
+    }
+
     /// Called with the id of a photo the person tapped. Where that leads is the coordinator's decision.
     var onSelectPhoto: ((Photo.ID) -> Void)?
+    /// Called with the words the person searched for, without the space around them.
+    var onSearch: ((String) -> Void)?
 
     private let viewModel: any GalleryViewModeling
     private let imageLoader: any ImageLoader
+    private let kind: Kind
 
     private(set) lazy var collectionView = UICollectionView(
         frame: .zero,
@@ -29,11 +38,20 @@ final class GalleryViewController: UIViewController {
     /// Loads this screen started that have not finished yet.
     private var runningLoads: [UUID: Task<Void, Never>] = [:]
 
-    init(viewModel: any GalleryViewModeling, imageLoader: any ImageLoader) {
+    init(viewModel: any GalleryViewModeling, imageLoader: any ImageLoader, kind: Kind = .feed) {
         self.viewModel = viewModel
         self.imageLoader = imageLoader
+        self.kind = kind
         super.init(nibName: nil, bundle: nil)
-        title = String(localized: "Gallery")
+
+        switch kind {
+        case .feed:
+            title = String(localized: "Gallery")
+        case .searchResults(let query):
+            title = query
+            // The words are a caption for the results, not the name of a place in the app.
+            navigationItem.largeTitleDisplayMode = .never
+        }
     }
 
     @available(*, unavailable)
@@ -52,6 +70,9 @@ final class GalleryViewController: UIViewController {
 
         view.backgroundColor = .systemBackground
         setUpCollectionView()
+        if kind == .feed {
+            setUpSearch()
+        }
         bindViewModel()
         loadFirstPage()
     }
@@ -74,6 +95,19 @@ final class GalleryViewController: UIViewController {
 
         refreshControl.addAction(UIAction { [weak self] _ in self?.refresh() }, for: .valueChanged)
         collectionView.refreshControl = refreshControl
+    }
+
+    private func setUpSearch() {
+        let searchController = UISearchController(searchResultsController: nil)
+        // The results get a screen of their own, so there is nothing to dim this one for.
+        searchController.obscuresBackgroundDuringPresentation = false
+        searchController.searchBar.placeholder = String(localized: "Search photos")
+        searchController.searchBar.delegate = self
+        navigationItem.searchController = searchController
+        // Always in sight: a field that only shows after a pull down is a field few people find.
+        navigationItem.hidesSearchBarWhenScrolling = false
+        // The search field belongs to this screen: a screen pushed on top covers it.
+        definesPresentationContext = true
     }
 
     private func makeDataSource() -> UICollectionViewDiffableDataSource<Section, Photo.ID> {
@@ -177,18 +211,31 @@ final class GalleryViewController: UIViewController {
         case .loading:
             return .loading()
         case .empty:
-            var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.image = UIImage(systemName: "photo.on.rectangle.angled")
-            configuration.text = String(localized: "No photos yet")
-            configuration.secondaryText = String(localized: "Unsplash has nothing to show right now.")
-            addButton(titled: String(localized: "Reload"), to: &configuration)
-            return configuration
+            return makeEmptyConfiguration()
         case .failed(let message):
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.image = UIImage(systemName: message.symbolName)
             configuration.text = message.title
             configuration.secondaryText = message.detail
             addButton(titled: String(localized: "Try Again"), to: &configuration)
+            return configuration
+        }
+    }
+
+    private func makeEmptyConfiguration() -> UIContentUnavailableConfiguration {
+        switch kind {
+        case .feed:
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.image = UIImage(systemName: "photo.on.rectangle.angled")
+            configuration.text = String(localized: "No photos yet")
+            configuration.secondaryText = String(localized: "Unsplash has nothing to show right now.")
+            addButton(titled: String(localized: "Reload"), to: &configuration)
+            return configuration
+        case .searchResults(let query):
+            // No button: asking again for the same words would find the same nothing.
+            var configuration = UIContentUnavailableConfiguration.search()
+            configuration.text = String(localized: "No results for “\(query)”")
+            configuration.secondaryText = String(localized: "Check the spelling or try other words.")
             return configuration
         }
     }
@@ -259,5 +306,17 @@ extension GalleryViewController: UICollectionViewDelegate {
 
         returnPoint.openedPhoto = id
         onSelectPhoto?(id)
+    }
+}
+
+extension GalleryViewController: UISearchBarDelegate {
+    /// A search starts when the person asks for it, not with every letter: each search is a request,
+    /// and the demo key allows 50 an hour.
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        let query = (searchBar.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+
+        searchBar.resignFirstResponder()
+        onSearch?(query)
     }
 }

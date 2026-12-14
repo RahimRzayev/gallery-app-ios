@@ -8,7 +8,7 @@ final class AppCoordinator: Coordinator {
     private let window: any RootWindow
     private let dependencies: AppDependencies
     /// One store for the whole app, so a heart tapped in one tab shows in the other.
-    private let favouritesStore: any FavouritesStoring
+    private let favouritesStore: FavouritesStore
     private let tabBarController = UITabBarController()
     private var subscriptions: Set<AnyCancellable> = []
 
@@ -30,7 +30,7 @@ final class AppCoordinator: Coordinator {
                 imageLoader: dependencies.imageLoader,
                 favouritesStore: favouritesStore
             ),
-            FavouritesCoordinator()
+            FavouritesCoordinator(imageLoader: dependencies.imageLoader, favouritesStore: favouritesStore)
         ]
 
         tabCoordinators.forEach { $0.start() }

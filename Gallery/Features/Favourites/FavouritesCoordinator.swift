@@ -7,10 +7,17 @@ final class FavouritesCoordinator: TabCoordinator {
     var rootViewController: UIViewController { navigationController }
 
     private let navigationController = UINavigationController()
+    private let imageLoader: any ImageLoader
+    private let favouritesStore: any FavouritesStoring & FavouritesListing
+
+    init(imageLoader: any ImageLoader, favouritesStore: any FavouritesStoring & FavouritesListing) {
+        self.imageLoader = imageLoader
+        self.favouritesStore = favouritesStore
+    }
 
     func start() {
-        let viewController = FavouritesViewController()
-
+        let viewModel = FavouritesViewModel(favourites: favouritesStore)
+        let viewController = FavouritesViewController(viewModel: viewModel, imageLoader: imageLoader)
         navigationController.tabBarItem = UITabBarItem(
             title: viewController.title,
             image: UIImage(systemName: "heart"),

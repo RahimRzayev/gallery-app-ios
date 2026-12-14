@@ -90,7 +90,7 @@ struct FavouritesViewControllerTests {
         #expect(await repository.changes == [.remove("2")])
     }
 
-    @Test("a cell offers VoiceOver the removal that a long press offers by touch")
+    @Test("a cell offers VoiceOver what a long press offers by touch")
     func offersRemovalToVoiceOver() async throws {
         let sut = makeSUT()
         sut.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -99,6 +99,6 @@ struct FavouritesViewControllerTests {
 
         let cell = try #require(sut.collectionView.cellForItem(at: IndexPath(item: 0, section: 0)))
 
-        #expect(cell.accessibilityCustomActions?.map(\.name) == ["Remove from Favourites"])
+        #expect(cell.accessibilityCustomActions?.map(\.name) == ["Remove from Favourites", "New Collection…"])
     }
 }

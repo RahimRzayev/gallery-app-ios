@@ -98,7 +98,10 @@ struct FavouritesViewControllerCollectionsTests {
         #expect((message.configuration as? UIContentUnavailableConfiguration)?.text == "No photos in “People”")
         #expect(chipTitles == ["All", "Nature", "People", "New Collection"])
         #expect(sut.collectionView.numberOfSections == 1, "the row is the header of the photos' section")
-        #expect(sut.chipsView?.window != nil || sut.chipsView?.superview === sut.collectionView)
+        let headers = sut.collectionView.visibleSupplementaryViews(
+            ofKind: UICollectionView.elementKindSectionHeader
+        )
+        #expect(headers.count == 1)
 
         try tapChip(at: 0)
         #expect(photoCount == 3)
@@ -173,10 +176,41 @@ struct FavouritesViewControllerCollectionsTests {
             let cell = sut.collectionView.cellForItem(at: IndexPath(item: 0, section: 0))
             return (cell?.accessibilityCustomActions ?? []).map(\.name)
         }
-        #expect(actionNames() == ["Remove from Favourites", "Remove from “Nature”", "Add to “People”"])
+        #expect(
+            actionNames()
+                == ["Remove from Favourites", "Remove from “Nature”", "Add to “People”", "New Collection…"]
+        )
 
         sut.addPhoto(id: "1", toCollection: people.id)
 
-        await waitUntil { actionNames() == ["Remove from Favourites", "Remove from “Nature”", "Remove from “People”"] }
+        await waitUntil {
+            actionNames()
+                == ["Remove from Favourites", "Remove from “Nature”", "Remove from “People”", "New Collection…"]
+        }
+    }
+
+    @Test("choosing a chip or sorting a photo restyles the chips that are there", .timeLimit(.minutes(1)))
+    func keepsTheChipsThatStay() async throws {
+        sut.view.layoutIfNeeded()
+        let before = try #require(sut.chipsView?.chips)
+
+        try tapChip(at: 1)
+        sut.addPhoto(id: "3", toCollection: people.id)
+        await waitUntil { store.collections.last?.photoIDs.contains("3") == true }
+        sut.view.layoutIfNeeded()
+
+        let after = try #require(sut.chipsView?.chips)
+        #expect(after.count == before.count)
+        #expect(zip(before, after).allSatisfy { $0 === $1 }, "a replaced chip loses VoiceOver's place")
+        #expect(selectedChipTitles == ["Nature"])
+    }
+
+    @Test("VoiceOver can rename and delete a collection from its chip; \"All\" and \"+\" offer neither")
+    func offersChipActionsToVoiceOver() throws {
+        sut.view.layoutIfNeeded()
+        let chips = try #require(sut.chipsView?.chips)
+
+        let names = chips.map { ($0.accessibilityCustomActions ?? []).map(\.name) }
+        #expect(names == [[], ["Rename", "Delete Collection"], ["Rename", "Delete Collection"], []])
     }
 }

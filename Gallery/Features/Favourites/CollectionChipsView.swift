@@ -21,6 +21,13 @@ final class CollectionChipsView: UICollectionReusableView {
 
     /// The chips, in the order they are shown: "All", the collections, "+".
     private(set) var chips: [UIButton] = []
+    /// What the chips were built from. The photos of a collection do not show on its chip.
+    private var builtFrom: [ChipContent] = []
+
+    private struct ChipContent: Equatable {
+        let id: PhotoCollection.ID
+        let name: String
+    }
 
     private let scrollView = UIScrollView()
     private let stack = UIStackView()
@@ -66,23 +73,49 @@ final class CollectionChipsView: UICollectionReusableView {
     }
 
     func show(_ bar: FavouriteCollectionsBar) {
+        let content = bar.collections.map { ChipContent(id: $0.id, name: $0.name) }
+        if content != builtFrom || chips.isEmpty {
+            build(for: bar.collections)
+            builtFrom = content
+        }
+
+        // Chips that stay are restyled, not replaced: VoiceOver keeps its place on the chip it is
+        // reading, and a menu that is open keeps its button.
+        let chosen = bar.collections.firstIndex { $0.id == bar.selectedID }.map { $0 + 1 } ?? 0
+        for (index, chip) in chips.enumerated() {
+            mark(chip, asSelected: index == chosen)
+        }
+    }
+
+    private func build(for collections: [PhotoCollection]) {
         chips.forEach { $0.removeFromSuperview() }
 
-        let all = makeChip(title: String(localized: "All"), isSelected: bar.selected == nil)
+        let all = makeChip(title: String(localized: "All"))
         all.addAction(UIAction { [weak self] _ in self?.onSelect?(nil) }, for: .primaryActionTriggered)
 
-        let collections = bar.collections.map { collection in
-            let chip = makeChip(title: collection.name, isSelected: collection.id == bar.selectedID)
+        let collections = collections.map { collection in
+            let chip = makeChip(title: collection.name)
             chip.addAction(
                 UIAction { [weak self] _ in self?.onSelect?(collection.id) },
                 for: .primaryActionTriggered
             )
             // With a tap already spoken for, the button shows its menu on a long press.
             chip.menu = makeMenu(for: collection)
+            // VoiceOver does not open that menu, so it gets the same two choices as actions.
+            chip.accessibilityCustomActions = [
+                UIAccessibilityCustomAction(name: String(localized: "Rename")) { [weak self] _ in
+                    self?.onRename?(collection)
+                    return true
+                },
+                UIAccessibilityCustomAction(name: String(localized: "Delete Collection")) { [weak self] _ in
+                    self?.onDelete?(collection)
+                    return true
+                }
+            ]
             return chip
         }
 
-        let add = makeChip(image: UIImage(systemName: "plus"), isSelected: false)
+        let add = makeChip(image: UIImage(systemName: "plus"))
         add.accessibilityLabel = String(localized: "New Collection")
         add.addAction(UIAction { [weak self] _ in self?.onAdd?() }, for: .primaryActionTriggered)
 
@@ -105,7 +138,28 @@ final class CollectionChipsView: UICollectionReusableView {
         ])
     }
 
-    private func makeChip(title: String? = nil, image: UIImage? = nil, isSelected: Bool) -> UIButton {
+    private func makeChip(title: String? = nil, image: UIImage? = nil) -> UIButton {
+        let chip = UIButton(configuration: Self.makeConfiguration(title: title, image: image, isSelected: false))
+        chip.widthAnchor.constraint(lessThanOrEqualToConstant: Layout.widestChip).isActive = true
+        return chip
+    }
+
+    private func mark(_ chip: UIButton, asSelected isSelected: Bool) {
+        guard chip.accessibilityTraits.contains(.selected) != isSelected else { return }
+
+        chip.configuration = Self.makeConfiguration(
+            title: chip.configuration?.title,
+            image: chip.configuration?.image,
+            isSelected: isSelected
+        )
+        if isSelected {
+            chip.accessibilityTraits.insert(.selected)
+        } else {
+            chip.accessibilityTraits.remove(.selected)
+        }
+    }
+
+    private static func makeConfiguration(title: String?, image: UIImage?, isSelected: Bool) -> UIButton.Configuration {
         // The app's accent is monochrome: the chosen chip is the label colour, filled.
         var configuration: UIButton.Configuration = isSelected ? .filled() : .gray()
         configuration.title = title
@@ -121,12 +175,6 @@ final class CollectionChipsView: UICollectionReusableView {
             outgoing.font = UIFont.preferredFont(forTextStyle: .subheadline)
             return outgoing
         }
-
-        let chip = UIButton(configuration: configuration)
-        chip.widthAnchor.constraint(lessThanOrEqualToConstant: Layout.widestChip).isActive = true
-        if isSelected {
-            chip.accessibilityTraits.insert(.selected)
-        }
-        return chip
+        return configuration
     }
 }

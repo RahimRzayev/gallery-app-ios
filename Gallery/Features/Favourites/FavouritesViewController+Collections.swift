@@ -37,7 +37,18 @@ extension FavouritesViewController {
         }
     }
 
+    /// Takes the photo out of the collection when it is in there, and puts it in when it is not.
+    private func togglePhoto(id: Photo.ID, in collection: PhotoCollection) {
+        if collection.photoIDs.contains(id) {
+            removePhoto(id: id, fromCollection: collection.id)
+        } else {
+            addPhoto(id: id, toCollection: collection.id)
+        }
+    }
+
     // MARK: - The menu of a photo
+
+    private static var newCollectionActionTitle: String { String(localized: "New Collection…") }
 
     /// What a long press on a photo offers: its collections, each ticked when the photo is in it,
     /// a new collection for it, and its removal from the favourites.
@@ -45,15 +56,11 @@ extension FavouritesViewController {
         let collections = (collectionsBar?.collections ?? []).map { collection in
             let holdsPhoto = collection.photoIDs.contains(id)
             return UIAction(title: collection.name, state: holdsPhoto ? .on : .off) { [weak self] _ in
-                if holdsPhoto {
-                    self?.removePhoto(id: id, fromCollection: collection.id)
-                } else {
-                    self?.addPhoto(id: id, toCollection: collection.id)
-                }
+                self?.togglePhoto(id: id, in: collection)
             }
         }
         let newCollection = UIAction(
-            title: String(localized: "New Collection…"),
+            title: Self.newCollectionActionTitle,
             image: UIImage(systemName: "plus")
         ) { [weak self] _ in
             self?.askForNewCollection(holding: id)
@@ -88,15 +95,15 @@ extension FavouritesViewController {
                 ? String(localized: "Remove from “\(collection.name)”")
                 : String(localized: "Add to “\(collection.name)”")
             return UIAccessibilityCustomAction(name: name) { [weak self] _ in
-                if holdsPhoto {
-                    self?.removePhoto(id: id, fromCollection: collection.id)
-                } else {
-                    self?.addPhoto(id: id, toCollection: collection.id)
-                }
+                self?.togglePhoto(id: id, in: collection)
                 return true
             }
         }
-        return [remove] + collections
+        let newCollection = UIAccessibilityCustomAction(name: Self.newCollectionActionTitle) { [weak self] _ in
+            self?.askForNewCollection(holding: id)
+            return true
+        }
+        return [remove] + collections + [newCollection]
     }
 
     // MARK: - Questions

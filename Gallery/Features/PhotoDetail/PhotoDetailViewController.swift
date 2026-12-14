@@ -220,7 +220,8 @@ final class PhotoDetailViewController: UIViewController {
         descriptionLabel.text = content.description
         descriptionLabel.isHidden = content.description == nil
 
-        imageView.accessibilityLabel = content.title ?? String(localized: "Photo")
+        // The caption is the title right below, so VoiceOver would read it twice if the picture carried it too.
+        imageView.accessibilityLabel = String(localized: "Photo")
         // The photo's dominant colour fills its place until the picture arrives, as in the grid.
         let placeholderColor = content.placeholderColorHex.flatMap(UIColor.init(hexString:))
         imageView.backgroundColor = placeholderColor ?? .secondarySystemFill

@@ -43,7 +43,14 @@ struct PhotoDetailViewControllerTests {
         #expect(sut.titleLabel.text == "A lighthouse at dusk")
         #expect(sut.subtitleLabel.text == "by Ada Lovelace")
         #expect(sut.descriptionLabel.text == "Taken on the north coast.")
-        #expect(sut.imageView.accessibilityLabel == "A lighthouse at dusk")
+    }
+
+    @Test("VoiceOver reads the caption once: the picture is announced as a photo, the title carries the caption")
+    func readsTheCaptionOnce() {
+        let sut = makeSUT(photo)
+
+        #expect(sut.imageView.accessibilityLabel == "Photo")
+        #expect(sut.titleLabel.accessibilityTraits.contains(.header))
     }
 
     @Test("a photo without a title or a description leaves their places out")
@@ -64,7 +71,6 @@ struct PhotoDetailViewControllerTests {
 
         #expect(sut.titleLabel.isHidden)
         #expect(sut.descriptionLabel.isHidden)
-        #expect(sut.imageView.accessibilityLabel == "Photo")
     }
 
     @Test("the heart is filled for a photo that is a favourite already")

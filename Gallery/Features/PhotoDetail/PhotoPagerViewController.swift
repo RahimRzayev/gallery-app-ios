@@ -54,10 +54,17 @@ final class PhotoPagerViewController: UIViewController {
             pageViewController.setViewControllers([makePage(photo)], direction: .forward, animated: false)
             viewModel.didShow(photo)
         }
+        followScrolling(of: currentPage)
 
         viewModel.neighboursChanged
             .sink { [weak self] in self?.refreshNeighbours() }
             .store(in: &subscriptions)
+    }
+
+    /// Tells the navigation bar which scroll view it sits above. The bar finds one by itself only in
+    /// the screen it shows, and here the scroll view belongs to a page inside that screen.
+    private func followScrolling(of page: PhotoDetailViewController?) {
+        setContentScrollView(page?.scrollView)
     }
 
     /// Makes the page controller ask again which photos are next to the current one.
@@ -115,6 +122,7 @@ extension PhotoPagerViewController: UIPageViewControllerDelegate {
 
         if completed, let currentPage {
             viewModel.didShow(currentPage.photo)
+            followScrolling(of: currentPage)
         }
         if neighboursAreOutdated {
             refreshNeighbours()

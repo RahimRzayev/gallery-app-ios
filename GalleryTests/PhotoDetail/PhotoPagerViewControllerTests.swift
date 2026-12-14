@@ -72,6 +72,15 @@ struct PhotoPagerViewControllerTests {
         #expect(page(after: sut.currentPage, in: sut)?.photo == Photo.sample(id: "4"))
     }
 
+    @Test("the navigation bar follows the scrolling of the page on screen")
+    func barFollowsThePage() throws {
+        let sut = makeSUT(startID: "2")
+
+        let page = try #require(sut.currentPage)
+
+        #expect(sut.contentScrollView(for: .top) === page.scrollView)
+    }
+
     @Test("the pager hides the tab bar and keeps its title small")
     func takesTheWholeScreen() {
         let sut = makeSUT(startID: "1")

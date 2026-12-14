@@ -201,11 +201,12 @@ Apple frameworks only: UIKit, Combine, Core Data, Foundation (`URLSession`, Swif
 - The grid returns to the photo last looked at on the detail screen.
 - VoiceOver labels and a "Remove from Favourites" action, Dynamic Type, dark appearance, iPad layout with more columns.
 - A fresh clone builds and runs without a key and explains what is missing.
+- An app icon drawn for the app, with a variant for dark home screens.
 - Architecture decision records in `docs/adr`.
 
 **Known limits**
 
-- No search, no pinch to zoom on the detail screen, no app icon artwork.
+- No search and no pinch to zoom on the detail screen.
 - A page that fails to load while swiping on the detail screen has no message there; the swipe stops at the last photo and the grid shows the error on return.
 - If the database cannot be opened, the app must be closed and opened again to retry.
 - A picture of a favourite that could not be downloaded is fetched again when a screen shows it, when the favourites change, or at the next launch; there is no background retry.

@@ -16,6 +16,10 @@ final class FavouriteButton: UIButton {
         static let popBounce: CGFloat = 0.5
     }
 
+    /// The trailing edge of the heart itself. The touch target is wider than the heart, so a screen
+    /// that wants the heart on its margin lines up this edge, not the button's.
+    var heartTrailingAnchor: NSLayoutXAxisAnchor { heartView.trailingAnchor }
+
     private let heartView = UIImageView()
 
     override init(frame: CGRect) {

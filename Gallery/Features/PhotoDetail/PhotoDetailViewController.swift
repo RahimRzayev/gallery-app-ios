@@ -4,14 +4,12 @@ import UIKit
 /// One page of the detail screen: a photo, what is known about it, and its heart.
 final class PhotoDetailViewController: UIViewController {
     private enum Layout {
-        /// The picture never takes more than this share of the screen's height, so its texts stay in reach.
-        static let maxImageHeightShare: CGFloat = 0.8
+        /// Height kept free under the picture, so the title and the heart show without scrolling.
+        static let roomForTexts: CGFloat = 76
         static let imageToTexts: CGFloat = 16
         static let titleToSubtitle: CGFloat = 2
         static let headerToDescription: CGFloat = 12
         static let bottom: CGFloat = 24
-        /// The heart is narrower than its touch target. This puts the heart's edge, not the target's, on the margin.
-        static let heartOutset: CGFloat = 10
     }
 
     /// The photo this page shows. The pager uses it to find the pages next to this one.
@@ -24,11 +22,12 @@ final class PhotoDetailViewController: UIViewController {
     let favouriteButton = FavouriteButton()
     /// Shown in place of the picture when none could be loaded.
     let imageFailureView = UIStackView()
+    /// Scrolls the page when the picture and the texts are taller than the screen.
+    let scrollView = UIScrollView()
 
     private let viewModel: any PhotoDetailViewModeling
     private let imageLoader: any ImageLoader
 
-    private let scrollView = UIScrollView()
     private let contentView = UIView()
     private let retryButton = UIButton(configuration: .bordered())
     private var subscriptions: Set<AnyCancellable> = []
@@ -118,6 +117,10 @@ final class PhotoDetailViewController: UIViewController {
         texts.axis = .vertical
         texts.spacing = Layout.headerToDescription
 
+        // Every page starts below the navigation bar. Left to itself, the scroll view would do that
+        // only for pages long enough to scroll, and short pages would sit higher than long ones.
+        scrollView.contentInsetAdjustmentBehavior = .always
+        scrollView.alwaysBounceVertical = true
         scrollView.frame = view.bounds
         scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(scrollView)
@@ -129,8 +132,8 @@ final class PhotoDetailViewController: UIViewController {
             constrained.translatesAutoresizingMaskIntoConstraints = false
         }
 
-        // The picture is as wide as the page unless that would make it taller than its share of the
-        // screen. Then it keeps its proportions and sits in the middle, narrower.
+        // The picture is as wide as the page unless that would push the texts off the screen.
+        // Then it keeps its proportions and sits in the middle, narrower.
         let fillsWidth = imageView.widthAnchor.constraint(equalTo: contentView.widthAnchor)
         fillsWidth.priority = .defaultHigh
         let readable = view.readableContentGuide
@@ -152,7 +155,7 @@ final class PhotoDetailViewController: UIViewController {
             ),
             imageView.heightAnchor.constraint(
                 lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
-                multiplier: Layout.maxImageHeightShare
+                constant: -Layout.roomForTexts
             ),
 
             imageFailureView.centerXAnchor.constraint(equalTo: imageView.centerXAnchor),
@@ -188,7 +191,8 @@ final class PhotoDetailViewController: UIViewController {
             titles.topAnchor.constraint(greaterThanOrEqualTo: header.topAnchor),
             titles.trailingAnchor.constraint(equalTo: favouriteButton.leadingAnchor),
 
-            favouriteButton.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: Layout.heartOutset),
+            // The heart's own edge sits on the margin; its touch target reaches past it.
+            favouriteButton.heartTrailingAnchor.constraint(equalTo: header.trailingAnchor),
             favouriteButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),
             favouriteButton.topAnchor.constraint(greaterThanOrEqualTo: header.topAnchor),
             hugsTitles

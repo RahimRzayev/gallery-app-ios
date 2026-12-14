@@ -44,22 +44,20 @@ final class GalleryCoordinator: TabCoordinator {
         // A second tap can land before the first push has moved the grid away.
         guard navigationController.topViewController === gallery else { return }
 
-        let pagerViewModel = PhotoPagerViewModel(source: list, startID: id)
         // The grid loads its own list, also for photos reached by swiping here. A page asked for
         // this way belongs to the grid, so it still arrives when the detail screen has gone.
-        pagerViewModel.onDisplayPhoto = { [weak gallery, weak list] index in
+        let pager = PhotoDetailScreen.make(
+            showing: id,
+            in: list,
+            imageLoader: imageLoader,
+            favouritesStore: favouritesStore
+        ) { [weak gallery, weak list] index in
             gallery?.loadNextPageIfNeeded(displayedIndex: index)
             // The detail screen has nowhere to say that a page failed to load.
             // Arriving at the last photo tries that page once more instead.
             if let list, index == list.photos.count - 1 {
                 gallery?.retryNextPage()
             }
-        }
-        let pager = PhotoPagerViewController(viewModel: pagerViewModel) { [imageLoader, favouritesStore] photo in
-            PhotoDetailViewController(
-                viewModel: PhotoDetailViewModel(photo: photo, favouritesStore: favouritesStore),
-                imageLoader: imageLoader
-            )
         }
         navigationController.pushViewController(pager, animated: true)
     }

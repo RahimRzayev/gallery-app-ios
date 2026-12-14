@@ -22,6 +22,7 @@ Author: [Rahim Rzayev](https://github.com/RahimRzayev)
   - Swipe sideways through the photos of the grid; more photos load as the end of the list comes near
   - Going back, the grid shows the photo last looked at, however far the swiping went
   - The picture the grid showed appears at once and is replaced by a sharper one when it has loaded
+  - Pinch or double tap the picture to zoom in, and move it about with a finger
   - A heart marks the photo as a favourite. Favourites are stored on the device with Core Data and survive a restart
 - Favourites: a grid of every photo marked with a heart, the newest first
   - Remove a favourite by tapping its heart on the detail screen, by long press on its thumbnail, or with the VoiceOver action "Remove from Favourites"
@@ -38,7 +39,7 @@ Author: [Rahim Rzayev](https://github.com/RahimRzayev)
 - **Scrolling stays smooth.** Requests for the same image share one download, a download nobody waits for is cancelled, and images are decoded off the main thread.
 - **Paging that survives a growing list.** The detail screen finds photos by id, so photos that arrive while you swipe can be swiped to, and the feed repeating a photo cannot crash the grid.
 - **Every failure has its own words.** Offline, a wrong key, the hourly limit and a broken database each get a message that says what to do.
-- **206 unit tests**, including the timing rules (overlapping loads, cancelled downloads, saves in order). None of them uses the network.
+- **219 unit tests**, including the timing rules (overlapping loads, cancelled downloads, saves in order). None of them uses the network.
 
 ## Requirements
 
@@ -156,7 +157,7 @@ Apple frameworks only: UIKit, Combine, Core Data, Foundation (`URLSession`, Swif
 | MVVM | `GalleryViewController` draws the `GalleryViewState` that `GalleryViewModel` publishes; the same pair exists for Favourites and the detail page |
 | Coordinator | `AppCoordinator`, `GalleryCoordinator`, `FavouritesCoordinator` build the screens and own every move between them; a screen only reports a tap through a closure |
 | Observer | Combine publishers: a view model's `statePublisher`, the store's `favouriteIDsPublisher` and `failures` |
-| Delegate | `UICollectionViewDelegate` on both grids; `UIPageViewControllerDataSource` and `UIPageViewControllerDelegate` on `PhotoPagerViewController` |
+| Delegate | `UICollectionViewDelegate` on both grids; `UIPageViewControllerDataSource` and `UIPageViewControllerDelegate` on `PhotoPagerViewController`; `PhotoZoomView` is its own `UIScrollViewDelegate` |
 | Factory | `AppDependencies.live()` builds the real services; `PhotoDetailScreen.make` builds the detail screen for both tabs; `PhotoGridLayout.make` builds the grid layout |
 | Repository | `FavouritesRepository`, implemented by `CoreDataFavouritesRepository` |
 | Data transfer object | `UnsplashPhotoDTO` mirrors the API and is mapped to the app's `Photo` |
@@ -177,7 +178,7 @@ Apple frameworks only: UIKit, Combine, Core Data, Foundation (`URLSession`, Swif
 
 ## Tests and lint
 
-- `GalleryTests` holds 206 unit tests written with Swift Testing. Run them with **Product → Test** (⌘U).
+- `GalleryTests` holds 219 unit tests written with Swift Testing. Run them with **Product → Test** (⌘U).
 - Every service sits behind a protocol with a hand-written stub, so view models, coordinators, the store and the image loader are tested without the network. The disk cache and the Core Data repository are tested on real temporary files.
 - SwiftLint runs as a build step with the rules in `.swiftlint.yml`.
 
@@ -201,12 +202,14 @@ Apple frameworks only: UIKit, Combine, Core Data, Foundation (`URLSession`, Swif
 - The grid returns to the photo last looked at on the detail screen.
 - VoiceOver labels and a "Remove from Favourites" action, Dynamic Type, dark appearance, iPad layout with more columns.
 - A fresh clone builds and runs without a key and explains what is missing.
+- Pinch and double-tap zoom on the detail screen.
 - An app icon drawn for the app, with a variant for dark home screens.
 - Architecture decision records in `docs/adr`.
 
 **Known limits**
 
-- No search and no pinch to zoom on the detail screen.
+- No search.
+- Zoomed in, the picture is still the 1080-pixel version, so it shows no finer detail than that.
 - A page that fails to load while swiping on the detail screen has no message there; the swipe stops at the last photo and the grid shows the error on return.
 - If the database cannot be opened, the app must be closed and opened again to retry.
 - A picture of a favourite that could not be downloaded is fetched again when a screen shows it, when the favourites change, or at the next launch; there is no background retry.

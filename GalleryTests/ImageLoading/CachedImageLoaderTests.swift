@@ -18,8 +18,77 @@ final class CachedImageLoaderTests {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    private var cacheDirectory: URL { directory.appending(path: "cache") }
+
     private func makeSUT(_ client: HTTPClientStub) -> CachedImageLoader {
-        CachedImageLoader(httpClient: client, diskStore: DiskImageStore(directory: directory))
+        CachedImageLoader(
+            httpClient: client,
+            diskStore: DiskImageStore(directory: cacheDirectory, keptDirectory: directory.appending(path: "kept"))
+        )
+    }
+
+    /// What the system does when the device runs short of space.
+    private func purgeCache() {
+        try? FileManager.default.removeItem(at: cacheDirectory)
+    }
+
+    private let offline = HTTPClientStub(error: URLError(.notConnectedToInternet))
+
+    @Test("a kept image is still there offline after the system has cleared the cache")
+    func keptImageOutlivesThePurge() async throws {
+        let firstLaunch = makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6)))
+        _ = try await firstLaunch.image(for: url)
+        await firstLaunch.keepOnly([url])
+        purgeCache()
+
+        let image = try await makeSUT(offline).image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("keeping an image that was never loaded downloads it")
+    func keepingDownloadsWhatIsMissing() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))
+        await makeSUT(client).keepOnly([url])
+        #expect(await client.requests.count == 1)
+        purgeCache()
+
+        let image = try await makeSUT(offline).image(for: url)
+
+        #expect(image.size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("an image that could not be downloaded for keeping is tried again the next time")
+    func keepingTriesAgainLater() async throws {
+        await makeSUT(offline).keepOnly([url])
+
+        await makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6))).keepOnly([url])
+        purgeCache()
+
+        #expect(try await makeSUT(offline).image(for: url).size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("an error page is never kept as if it were the image")
+    func doesNotKeepAnErrorBody() async {
+        await makeSUT(HTTPClientStub(statusCode: 500, body: TestImage.pngData(width: 8, height: 6))).keepOnly([url])
+        await makeSUT(HTTPClientStub(body: Data("not an image".utf8))).keepOnly([url])
+
+        await #expect(throws: NetworkError.offline) {
+            try await self.makeSUT(self.offline).image(for: self.url)
+        }
+    }
+
+    @Test("an image that is no longer to be kept goes when the cache is cleared")
+    func releasedImageGoesWithTheCache() async throws {
+        let sut = makeSUT(HTTPClientStub(body: TestImage.pngData(width: 8, height: 6)))
+        await sut.keepOnly([url])
+
+        await sut.keepOnly([])
+        purgeCache()
+
+        await #expect(throws: NetworkError.offline) {
+            try await self.makeSUT(self.offline).image(for: self.url)
+        }
     }
 
     @Test("returns the image the server sent")

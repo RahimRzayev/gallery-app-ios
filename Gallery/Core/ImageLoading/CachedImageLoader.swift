@@ -1,12 +1,14 @@
 import UIKit
 
 /// Loads images, looking in memory first, then on disk, and only then on the network.
-actor CachedImageLoader: ImageLoader {
+actor CachedImageLoader: ImageLoader, ImageKeeping {
     private let httpClient: any HTTPClient
     private let diskStore: DiskImageStore
     private let memoryCache: ImageMemoryCache
     /// Loads in progress, so several callers wanting the same image wait for one download.
     private var loadsInProgress: [URL: Load] = [:]
+    /// The run of `keepOnly` asked for last. Each run waits for the one before it.
+    private var lastKeeping: Task<Void, Never>?
 
     /// One shared load and the number of callers still waiting for it.
     private struct Load {
@@ -44,6 +46,36 @@ actor CachedImageLoader: ImageLoader {
         } onCancel: {
             Task { await self.waiterDidCancel(url: url, loadID: load.id) }
         }
+    }
+
+    func keepOnly(_ urls: [URL]) async {
+        // One run at a time, in the order they were asked for. Two runs side by side could delete
+        // a file the other has just decided to keep; in order, the list asked for last is what stays.
+        let previous = lastKeeping
+        let keeping = Task {
+            await previous?.value
+            await diskStore.releaseKept(except: urls)
+            for url in urls {
+                await keep(url)
+            }
+        }
+        lastKeeping = keeping
+        await keeping.value
+    }
+
+    /// Keeps the image for `url`, downloading it when it is not on disk.
+    private func keep(_ url: URL) async {
+        if await diskStore.keep(url) {
+            return
+        }
+        // Checked like any other download: an error page must not be kept as if it were the image.
+        guard
+            let (data, response) = try? await httpClient.translatedData(for: URLRequest(url: url)),
+            (200..<300).contains(response.statusCode),
+            UIImage(data: data) != nil
+        else { return }
+
+        await diskStore.keep(data, for: url)
     }
 
     /// Returns the load in progress for `url` with this caller counted in, or starts one.

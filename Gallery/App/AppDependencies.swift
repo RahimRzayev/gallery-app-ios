@@ -20,7 +20,12 @@ extension AppDependencies {
         imageSessionConfiguration.urlCache = nil
         imageSessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
 
-        let imageStore = DiskImageStore(directory: URL.cachesDirectory.appending(path: "Images"))
+        // Two folders: the cache, which the system may clear, and Application Support for the pictures
+        // of favourites, which it never clears.
+        let imageStore = DiskImageStore(
+            directory: URL.cachesDirectory.appending(path: "Images"),
+            keptDirectory: URL.applicationSupportDirectory.appending(path: "FavouriteImages")
+        )
         // The store only shrinks when asked to. Once per launch is enough, and it need not delay the first screen.
         Task(priority: .utility) {
             await imageStore.trim()

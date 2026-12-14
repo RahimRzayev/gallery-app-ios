@@ -19,12 +19,59 @@ final class DiskImageStoreTests {
         third = try #require(URL(string: "https://images.example.com/3"))
     }
 
+    /// Where kept files go. Next to the cache folder here; in the app it is a folder the system never clears.
+    private var keptDirectory: URL { directory.appending(path: "kept") }
+    private var cacheDirectory: URL { directory.appending(path: "cache") }
+
     deinit {
         try? FileManager.default.removeItem(at: directory)
     }
 
     private func makeSUT(byteLimit: Int) -> DiskImageStore {
-        DiskImageStore(directory: directory, byteLimit: byteLimit) { [clock] in clock.withLock { $0 } }
+        DiskImageStore(directory: cacheDirectory, keptDirectory: keptDirectory, byteLimit: byteLimit) { [clock] in
+            clock.withLock { $0 }
+        }
+    }
+
+    @Test("a kept file outlives trimming and the loss of the whole cache folder")
+    func keptFileOutlivesTheCache() async throws {
+        let sut = makeSUT(byteLimit: 0)
+        await sut.store(Data(count: 10), for: first)
+        await sut.store(Data(count: 10), for: second)
+
+        #expect(await sut.keep(first))
+        await sut.trim()
+        try? FileManager.default.removeItem(at: cacheDirectory)
+
+        #expect(await sut.data(for: first) == Data(count: 10))
+        #expect(await sut.data(for: second) == nil)
+    }
+
+    @Test("a file that was never stored cannot be kept, until its bytes are handed over")
+    func keepsBytesHandedOver() async {
+        let sut = makeSUT(byteLimit: 100)
+        #expect(await sut.keep(first) == false)
+
+        await sut.keep(Data(count: 7), for: first)
+
+        #expect(await sut.keep(first))
+        #expect(await sut.data(for: first) == Data(count: 7))
+    }
+
+    @Test("kept files that are released go back to the cache, and with it when it is lost")
+    func releasesKeptFilesNotListed() async {
+        let sut = makeSUT(byteLimit: 100)
+        for url in [first, second, third] {
+            await sut.keep(Data(count: 5), for: url)
+        }
+
+        await sut.releaseKept(except: [second])
+        #expect(await sut.data(for: first) == Data(count: 5), "still readable, now from the cache")
+
+        try? FileManager.default.removeItem(at: cacheDirectory)
+        #expect(await sut.data(for: first) == nil)
+        #expect(await sut.data(for: second) == Data(count: 5))
+        #expect(await sut.data(for: third) == nil)
     }
 
     private func advanceClock() {

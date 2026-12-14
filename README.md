@@ -72,7 +72,7 @@ MVVM + Coordinator, built with programmatic UIKit.
   - `PhotoPagerViewModel` pages through a `PhotoListSource`: a protocol with the current photos and a publisher of them. The gallery's view model conforms to it, so the pager never learns where the photos come from.
   - It finds photos by id, never by a remembered position, because the list grows while it is paged through.
   - The page controller remembers which pages are next to the current one, including "none" at the end of the list. When the list grows, the pager makes it ask again; otherwise photos that arrive later could not be swiped to.
-  - Showing a photo near the end asks the grid for its next page. The grid owns that load, so it still arrives when the detail screen has been closed.
+  - Showing a photo near the end asks the grid for its next page. The grid owns that load, so it still arrives when the detail screen has been closed. If that page failed to load, arriving at the last photo tries it once more.
   - Each page has its own `PhotoDetailViewModel` (texts, picture addresses, whether the photo is a favourite).
 - **Favourites** are shared through `FavouritesStore`, one object for the whole app, known to the screens as the `FavouritesStoring` protocol.
   - It publishes the set of favourite ids with Combine. A heart tapped on one screen shows on every other screen.

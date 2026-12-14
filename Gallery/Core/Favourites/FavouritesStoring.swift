@@ -11,10 +11,12 @@ protocol FavouritesStoring: AnyObject {
     /// Reasons a change could not be saved. Each is to be shown once, then forgotten.
     var failures: AnyPublisher<ErrorMessage, Never> { get }
 
-    /// Reads the favourites from storage. Call once, at launch.
+    /// Reads the favourites from storage. Call at launch.
     func load() async
 
     /// Makes `photo` a favourite if it is not one, and stops it being one if it is.
-    /// The change shows at once; this returns when it has been saved, or undone because saving failed.
+    ///
+    /// The change shows at once. This returns when saving it has succeeded or failed; a change that
+    /// failed is undone as soon as no other change is still being saved.
     func toggle(_ photo: Photo) async
 }

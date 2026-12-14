@@ -77,8 +77,17 @@ final class GalleryViewController: UIViewController {
         loadFirstPage()
     }
 
+    /// Whether the screen has been on screen before.
+    private var hasAppeared = false
+
     override func viewIsAppearing(_ animated: Bool) {
         super.viewIsAppearing(animated)
+        if kind == .feed, !hasAppeared {
+            hasAppeared = true
+            // With the search field held in place the bar opens in its small form, although the
+            // list is at its top. Sizing it again brings out the large title.
+            navigationController?.navigationBar.sizeToFit()
+        }
         returnPoint.bringIntoView(in: collectionView) { dataSource.indexPath(for: $0) }
     }
 

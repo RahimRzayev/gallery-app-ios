@@ -141,7 +141,10 @@ final class PhotoDetailViewController: UIViewController {
             contentView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
             contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+            // As wide as the part of the page clear of the safe area. Held sideways, an iPhone cuts the
+            // safe area in at both ends; content as wide as the whole frame would then have room to slide
+            // left and right under the finger.
+            contentView.widthAnchor.constraint(equalTo: scrollView.safeAreaLayoutGuide.widthAnchor),
 
             // The texts end at the readable margin. Their container runs on to the edge of the page:
             // the heart's touch target reaches past that margin, and a view takes no taps outside its parent.

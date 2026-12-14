@@ -2,7 +2,7 @@
 import Testing
 import UIKit
 
-/// Checks that the page is wired to its view model and to the image loader.
+/// Checks that the page is wired to its view model and to the image loader, and how it lays itself out.
 @MainActor
 @Suite("PhotoDetailViewController")
 struct PhotoDetailViewControllerTests {
@@ -34,6 +34,22 @@ struct PhotoDetailViewControllerTests {
 
     private func tapHeart(of sut: PhotoDetailViewController) {
         sut.favouriteButton.sendActions(for: .primaryActionTriggered)
+    }
+
+    /// Puts the page on screen with the safe area cut in on both sides, as on an iPhone held sideways.
+    /// A screen outside a window has no safe area at all, so this needs a real window.
+    private func showWithSideInsets(_ sut: PhotoDetailViewController) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        sut.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 62, bottom: 0, right: 62)
+        window.rootViewController = sut
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+
+    private func pictureFrame(of sut: PhotoDetailViewController) -> CGRect {
+        sut.imageView.convert(sut.imageView.bounds, to: sut.view)
     }
 
     @Test("the page shows the photo's title, its author and its description")
@@ -75,6 +91,20 @@ struct PhotoDetailViewControllerTests {
         for corner in corners {
             #expect(sut.view.hitTest(corner, with: nil) === sut.favouriteButton, "no tap at \(corner)")
         }
+    }
+
+    @Test("held sideways, the page has no room to slide left or right and the picture is in the middle")
+    func cannotSlideSidewaysInLandscape() throws {
+        let sut = makeSUT(photo)
+        let window = try showWithSideInsets(sut)
+        defer { window.isHidden = true }
+
+        let scrollView = sut.scrollView
+        let insets = scrollView.adjustedContentInset
+        try #require(insets.left == 62 && insets.right == 62, "the test must give the page side insets")
+        // Half a point of slack: Auto Layout rounds positions to whole pixels.
+        #expect(abs(scrollView.contentSize.width + insets.left + insets.right - scrollView.bounds.width) < 0.5)
+        #expect(abs(pictureFrame(of: sut).midX - sut.view.bounds.midX) < 0.5)
     }
 
     @Test("a photo without a title or a description leaves their places out")

@@ -45,18 +45,7 @@ final class AppCoordinator: Coordinator {
 
         // Shown from here and not from the screen with the heart: the save can fail after that screen has gone.
         favouritesStore.failures
-            .sink { [weak self] message in self?.showAlert(for: message) }
+            .sink { [weak self] message in self?.tabBarController.showAlert(for: message) }
             .store(in: &subscriptions)
-    }
-
-    private func showAlert(for message: ErrorMessage) {
-        var topViewController: UIViewController = tabBarController
-        while let presented = topViewController.presentedViewController {
-            topViewController = presented
-        }
-        // One alert at a time: a second failure while one is on screen says nothing new.
-        guard !(topViewController is UIAlertController) else { return }
-
-        topViewController.present(UIAlertController(message: message), animated: true)
     }
 }

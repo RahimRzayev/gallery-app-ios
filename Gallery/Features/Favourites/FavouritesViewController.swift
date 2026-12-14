@@ -22,6 +22,7 @@ final class FavouritesViewController: UIViewController {
     /// The data source holds ids only; the photos themselves are looked up here.
     private var photosByID: [Photo.ID: Photo] = [:]
     private var subscriptions: Set<AnyCancellable> = []
+    private var returnPoint = PhotoGridReturnPoint()
 
     init(viewModel: any FavouritesViewModeling, imageLoader: any ImageLoader) {
         self.viewModel = viewModel
@@ -41,6 +42,11 @@ final class FavouritesViewController: UIViewController {
         view.backgroundColor = .systemBackground
         setUpCollectionView()
         bindViewModel()
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        returnPoint.bringIntoView(in: collectionView) { dataSource.indexPath(for: $0) }
     }
 
     // MARK: - Setup
@@ -132,6 +138,14 @@ final class FavouritesViewController: UIViewController {
         }
     }
 
+    // MARK: - Following the detail screen
+
+    /// Notes the photo the detail screen shows, so the grid is at it when the person comes back,
+    /// however far they swiped.
+    func revealOnReturn(photoWithID id: Photo.ID) {
+        returnPoint.shownPhoto = id
+    }
+
     // MARK: - User actions
 
     private static let removeActionTitle = String(localized: "Remove from Favourites")
@@ -148,6 +162,7 @@ extension FavouritesViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let id = dataSource.itemIdentifier(for: indexPath) else { return }
 
+        returnPoint.openedPhoto = id
         onSelectPhoto?(id)
     }
 

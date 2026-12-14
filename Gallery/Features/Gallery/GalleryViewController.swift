@@ -25,6 +25,7 @@ final class GalleryViewController: UIViewController {
     private var favouriteIDs: Set<Photo.ID> = []
     private var nextPageState = GalleryViewState.NextPage.idle
     private var subscriptions: Set<AnyCancellable> = []
+    private var returnPoint = PhotoGridReturnPoint()
     /// Loads this screen started that have not finished yet.
     private var runningLoads: [UUID: Task<Void, Never>] = [:]
 
@@ -53,6 +54,11 @@ final class GalleryViewController: UIViewController {
         setUpCollectionView()
         bindViewModel()
         loadFirstPage()
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        returnPoint.bringIntoView(in: collectionView) { dataSource.indexPath(for: $0) }
     }
 
     // MARK: - Setup
@@ -194,10 +200,12 @@ final class GalleryViewController: UIViewController {
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadFirstPage() }
     }
 
-    private func showAlert(for message: ErrorMessage) {
-        guard presentedViewController == nil else { return }
+    // MARK: - Following the detail screen
 
-        present(UIAlertController(message: message), animated: true)
+    /// Notes the photo the detail screen shows, so the grid is at it when the person comes back,
+    /// however far they swiped.
+    func revealOnReturn(photoWithID id: Photo.ID) {
+        returnPoint.shownPhoto = id
     }
 
     // MARK: - User actions
@@ -249,6 +257,7 @@ extension GalleryViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let id = dataSource.itemIdentifier(for: indexPath) else { return }
 
+        returnPoint.openedPhoto = id
         onSelectPhoto?(id)
     }
 }

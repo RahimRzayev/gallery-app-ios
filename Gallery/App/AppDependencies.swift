@@ -3,14 +3,15 @@ import Foundation
 /// The long-lived services of the app. Built once at launch and handed down to the coordinators,
 /// so no screen reaches for a global.
 struct AppDependencies: Sendable {
-    let photoService: any PhotoService
+    /// The feed and the search. One service answers both, with the same key and the same errors.
+    let photoService: any PhotoService & PhotoSearchService
     let imageLoader: any ImageLoader
     let favouritesRepository: any FavouritesRepository & FavouriteCollectionsRepository
     /// Keeps the pictures of favourites on the device. `nil` leaves them to the image cache.
     let imageKeeper: (any ImageKeeping)?
 
     init(
-        photoService: any PhotoService,
+        photoService: any PhotoService & PhotoSearchService,
         imageLoader: any ImageLoader,
         favouritesRepository: any FavouritesRepository & FavouriteCollectionsRepository,
         imageKeeper: (any ImageKeeping)? = nil
@@ -63,7 +64,10 @@ extension AppDependencies {
     }
 
     /// - Parameter accessKey: The Unsplash access key, or `nil` when the project was built without one.
-    static func makePhotoService(accessKey: String?, httpClient: any HTTPClient) -> any PhotoService {
+    static func makePhotoService(
+        accessKey: String?,
+        httpClient: any HTTPClient
+    ) -> any PhotoService & PhotoSearchService {
         guard let accessKey else {
             return MissingAccessKeyPhotoService()
         }
@@ -73,8 +77,12 @@ extension AppDependencies {
 
 /// The photo feed of an app built without an access key: every request fails the way a rejected key does,
 /// so a fresh clone shows "check your key" instead of crashing or sending a request that cannot succeed.
-struct MissingAccessKeyPhotoService: PhotoService {
+struct MissingAccessKeyPhotoService: PhotoService, PhotoSearchService {
     func fetchPhotos(page: Int) async throws -> [Photo] {
+        throw NetworkError.unauthorized
+    }
+
+    func searchPhotos(matching query: String, page: Int) async throws -> [Photo] {
         throw NetworkError.unauthorized
     }
 }

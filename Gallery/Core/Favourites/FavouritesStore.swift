@@ -1,24 +1,31 @@
 import Combine
 
-/// Keeps the set of favourite ids in memory, in step with storage.
+/// Keeps the favourites in memory, in step with storage.
 ///
 /// A change shows at once and is saved afterwards. The store runs its own saves, one after the other
 /// in the order they were asked for: a save goes on when the screen that asked for it has gone, and two
 /// quick taps on a heart cannot reach storage in the wrong order.
 @MainActor
-final class FavouritesStore: FavouritesStoring {
-    /// What the screens show: storage as last known, plus the changes still being saved.
-    @Published private(set) var favouriteIDs: Set<Photo.ID> = []
+final class FavouritesStore: FavouritesStoring, FavouritesListing {
+    /// What the screens show: storage as last known, plus the changes still being saved. Newest first.
+    @Published private(set) var favourites: [Photo] = []
+    @Published private(set) var availability = FavouritesAvailability.loading
 
-    var favouriteIDsPublisher: AnyPublisher<Set<Photo.ID>, Never> { $favouriteIDs.eraseToAnyPublisher() }
+    var favouriteIDs: Set<Photo.ID> { Set(favourites.map(\.id)) }
+
+    var favouritesPublisher: AnyPublisher<[Photo], Never> { $favourites.eraseToAnyPublisher() }
+    var availabilityPublisher: AnyPublisher<FavouritesAvailability, Never> {
+        $availability.removeDuplicates().eraseToAnyPublisher()
+    }
+    var favouriteIDsPublisher: AnyPublisher<Set<Photo.ID>, Never> {
+        $favourites.map { Set($0.map(\.id)) }.removeDuplicates().eraseToAnyPublisher()
+    }
     var failures: AnyPublisher<ErrorMessage, Never> { failureSubject.eraseToAnyPublisher() }
 
     private let failureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let repository: any FavouritesRepository
-    /// What storage is known to hold.
-    private var storedIDs: Set<Photo.ID> = []
-    /// False until storage has been read once without an error.
-    private var hasReadStorage = false
+    /// What storage is known to hold, in its order.
+    private var storedFavourites: [Photo] = []
     private var lastOperation: Task<Void, Never>?
     private var unfinishedOperations = 0
 
@@ -33,36 +40,60 @@ final class FavouritesStore: FavouritesStoring {
     }
 
     func toggle(_ photo: Photo) async {
-        let makesFavourite = !favouriteIDs.contains(photo.id)
-        favouriteIDs.formSymmetricDifference([photo.id])
+        if favouriteIDs.contains(photo.id) {
+            await remove(id: photo.id)
+        } else {
+            await add(photo)
+        }
+    }
 
+    func remove(id: Photo.ID) async {
+        guard favouriteIDs.contains(id) else { return }
+
+        favourites.removeAll { $0.id == id }
+        await save { [self] in
+            try await repository.remove(id: id)
+            storedFavourites.removeAll { $0.id == id }
+        }
+    }
+
+    private func add(_ photo: Photo) async {
+        favourites.insert(photo, at: 0)
+        await save { [self] in
+            try await repository.add(photo)
+            // Storage keeps a photo once. It may already be there when the list was read just now.
+            if !storedFavourites.contains(where: { $0.id == photo.id }) {
+                storedFavourites.insert(photo, at: 0)
+            }
+        }
+    }
+
+    /// Runs one change of storage in its turn and reports it when it fails.
+    private func save(_ change: @escaping @MainActor () async throws -> Void) async {
         await run { [self] in
             // A read that failed at launch is tried again before the change is saved. Otherwise the
             // favourites from earlier would show as empty hearts until the next launch.
-            if !hasReadStorage {
+            if availability != .available {
                 await readStorage()
             }
 
             do {
-                if makesFavourite {
-                    try await repository.add(photo)
-                    storedIDs.insert(photo.id)
-                } else {
-                    try await repository.remove(id: photo.id)
-                    storedIDs.remove(photo.id)
-                }
+                try await change()
             } catch {
                 failureSubject.send(.favouriteNotSaved)
             }
         }
     }
 
-    /// A database that cannot be read leaves the set as it is. The next change reports the failure.
+    /// A database that cannot be read leaves the list as it is. The next change tries again.
     private func readStorage() async {
-        guard let ids = try? await repository.favouriteIDs() else { return }
+        guard let stored = try? await repository.allFavourites() else {
+            availability = .unavailable
+            return
+        }
 
-        storedIDs = ids
-        hasReadStorage = true
+        storedFavourites = stored
+        availability = .available
     }
 
     /// Runs `operation` after every operation asked for before it, and returns when it is done.
@@ -78,8 +109,8 @@ final class FavouritesStore: FavouritesStoring {
             unfinishedOperations -= 1
             // Nothing is on its way any more, so what is shown must be what is stored.
             // This is also what undoes a change that could not be saved.
-            if unfinishedOperations == 0, favouriteIDs != storedIDs {
-                favouriteIDs = storedIDs
+            if unfinishedOperations == 0, favourites != storedFavourites {
+                favourites = storedFavourites
             }
         }
         lastOperation = task

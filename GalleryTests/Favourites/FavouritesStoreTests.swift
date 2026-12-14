@@ -19,6 +19,59 @@ struct FavouritesStoreTests {
         #expect(sut.favouriteIDs == ["1"])
     }
 
+    @Test("the favourites are listed as storage has them, and a new one goes first")
+    func listsFavouritesNewestFirst() async {
+        let stored = Photo.samples(1...2)
+        let sut = FavouritesStore(repository: InMemoryFavouritesRepository(photos: stored))
+        await sut.load()
+
+        await sut.toggle(Photo.sample(id: "3"))
+
+        #expect(sut.favourites == [Photo.sample(id: "3")] + stored)
+    }
+
+    @Test("a favourite that could not be removed comes back in its old place")
+    func failedRemovalRestoresThePlace() async {
+        let stored = Photo.samples(1...3)
+        let repository = InMemoryFavouritesRepository(photos: stored)
+        let sut = FavouritesStore(repository: repository)
+        await sut.load()
+        await repository.fail(with: StorageFailure())
+
+        await sut.remove(id: "2")
+
+        #expect(sut.favourites == stored)
+    }
+
+    @Test("removing takes a favourite away, and removing it a second time changes nothing")
+    func removalHappensOnce() async {
+        let repository = InMemoryFavouritesRepository(photos: Photo.samples(1...2))
+        let sut = FavouritesStore(repository: repository)
+        await sut.load()
+
+        await sut.remove(id: "1")
+        await sut.remove(id: "1")
+
+        #expect(sut.favourites == [Photo.sample(id: "2")])
+        #expect(await repository.changes == [.remove("1")])
+    }
+
+    @Test("the store says whether the favourites are still being read, were read, or cannot be read")
+    func tellsWhetherFavouritesCanBeRead() async {
+        let repository = InMemoryFavouritesRepository(photos: [photo])
+        let sut = FavouritesStore(repository: repository)
+        #expect(sut.availability == .loading)
+
+        await repository.fail(with: StorageFailure())
+        await sut.load()
+        #expect(sut.availability == .unavailable)
+
+        await repository.fail(with: nil)
+        await sut.load()
+        #expect(sut.availability == .available)
+        #expect(sut.favourites == [photo])
+    }
+
     @Test("toggling a photo that is not a favourite keeps it, on screen and in storage")
     func toggleAddsAFavourite() async throws {
         let repository = InMemoryFavouritesRepository()
@@ -27,7 +80,7 @@ struct FavouritesStoreTests {
         await sut.toggle(photo)
 
         #expect(sut.favouriteIDs == ["1"])
-        #expect(try await repository.favouriteIDs() == ["1"])
+        #expect(try await repository.allFavourites().map(\.id) == ["1"])
     }
 
     @Test("toggling a favourite forgets it, on screen and in storage")
@@ -39,7 +92,7 @@ struct FavouritesStoreTests {
         await sut.toggle(photo)
 
         #expect(sut.favouriteIDs.isEmpty)
-        #expect(try await repository.favouriteIDs().isEmpty)
+        #expect(try await repository.allFavourites().isEmpty)
     }
 
     @Test("a toggle shows at once, before storage has answered", .timeLimit(.minutes(1)))
@@ -75,7 +128,7 @@ struct FavouritesStoreTests {
 
         #expect(sut.favouriteIDs.isEmpty)
         #expect(await repository.changes == [.add("1"), .remove("1")])
-        #expect(try await repository.favouriteIDs().isEmpty)
+        #expect(try await repository.allFavourites().isEmpty)
     }
 
     @Test("a toggle made while the favourites are still being read is kept", .timeLimit(.minutes(1)))

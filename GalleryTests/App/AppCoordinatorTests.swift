@@ -38,7 +38,7 @@ struct AppCoordinatorTests {
     func startLoadsFavourites() async {
         await favouritesRepository.waitForCalls()
 
-        #expect(await favouritesRepository.calls == [.favouriteIDs])
+        #expect(await favouritesRepository.calls == [.allFavourites])
     }
 
     @Test("a favourite that cannot be saved is explained in an alert", .timeLimit(.minutes(1)))

@@ -72,6 +72,35 @@ struct FavouritesStoreTests {
         #expect(sut.favourites == [photo])
     }
 
+    @Test("\"read\" is said once the list is in step with storage, whatever was tapped", .timeLimit(.minutes(1)))
+    func saysReadOnlyWhenTheListIsInStep() async {
+        let repository = InMemoryFavouritesRepository(photos: [photo])
+        let sut = FavouritesStore(repository: repository)
+        var listsWhenRead: [[Photo]] = []
+        let subscription = sut.availabilityPublisher.sink { availability in
+            if availability == .available {
+                listsWhenRead.append(sut.favourites)
+            }
+        }
+        await repository.hold()
+        let load = Task { await sut.load() }
+        await repository.waitForCalls()
+
+        // Hearted and un-hearted again while the read is running: the list is empty for a moment.
+        let other = Photo.sample(id: "2")
+        let adding = Task { await sut.toggle(other) }
+        await letStartedTasksRun()
+        let removing = Task { await sut.toggle(other) }
+        await letStartedTasksRun()
+        await repository.release()
+        await load.value
+        await adding.value
+        await removing.value
+
+        #expect(listsWhenRead == [[photo]], "never \"read\" over an empty list while storage holds a favourite")
+        subscription.cancel()
+    }
+
     @Test("the pictures of the favourites in storage are kept, and the list is brought up to date after a change")
     func keepsPicturesOfStoredFavourites() async {
         let keeper = ImageKeeperSpy()

@@ -10,7 +10,7 @@ import Foundation
 final class FavouritesStore: FavouritesStoring, FavouritesListing {
     /// What the screens show: storage as last known, plus the changes still being saved. Newest first.
     @Published private(set) var favourites: [Photo] = []
-    /// Follows `storageState`, but only after the list has been brought in step with storage.
+    /// Follows `storageState`, but only once nothing is being saved and the list is in step with storage.
     /// No screen then hears "read" a moment before the photos that were read arrive.
     @Published private(set) var availability = FavouritesAvailability.loading
 
@@ -135,17 +135,17 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
             await operation()
 
             unfinishedOperations -= 1
+            guard unfinishedOperations == 0 else { return }
+
             // Nothing is on its way any more, so what is shown must be what is stored.
             // This is also what undoes a change that could not be saved.
-            if unfinishedOperations == 0, favourites != storedFavourites {
+            if favourites != storedFavourites {
                 favourites = storedFavourites
             }
             if availability != storageState {
                 availability = storageState
             }
-            if unfinishedOperations == 0 {
-                keepPicturesOfStoredFavourites()
-            }
+            keepPicturesOfStoredFavourites()
         }
         lastOperation = task
         await task.value

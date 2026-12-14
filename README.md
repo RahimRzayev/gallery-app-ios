@@ -38,7 +38,7 @@ Author: [Rahim Rzayev](https://github.com/RahimRzayev)
 - **Scrolling stays smooth.** Requests for the same image share one download, a download nobody waits for is cancelled, and images are decoded off the main thread.
 - **Paging that survives a growing list.** The detail screen finds photos by id, so photos that arrive while you swipe can be swiped to, and the feed repeating a photo cannot crash the grid.
 - **Every failure has its own words.** Offline, a wrong key, the hourly limit and a broken database each get a message that says what to do.
-- **205 unit tests**, including the timing rules (overlapping loads, cancelled downloads, saves in order). None of them uses the network.
+- **206 unit tests**, including the timing rules (overlapping loads, cancelled downloads, saves in order). None of them uses the network.
 
 ## Requirements
 
@@ -177,7 +177,7 @@ Apple frameworks only: UIKit, Combine, Core Data, Foundation (`URLSession`, Swif
 
 ## Tests and lint
 
-- `GalleryTests` holds 205 unit tests written with Swift Testing. Run them with **Product → Test** (⌘U).
+- `GalleryTests` holds 206 unit tests written with Swift Testing. Run them with **Product → Test** (⌘U).
 - Every service sits behind a protocol with a hand-written stub, so view models, coordinators, the store and the image loader are tested without the network. The disk cache and the Core Data repository are tested on real temporary files.
 - SwiftLint runs as a build step with the rules in `.swiftlint.yml`.
 

@@ -9,6 +9,8 @@ import Combine
 final class FavouritesStore: FavouritesStoring, FavouritesListing {
     /// What the screens show: storage as last known, plus the changes still being saved. Newest first.
     @Published private(set) var favourites: [Photo] = []
+    /// Follows `storageState`, but only after the list has been brought in step with storage.
+    /// No screen then hears "read" a moment before the photos that were read arrive.
     @Published private(set) var availability = FavouritesAvailability.loading
 
     var favouriteIDs: Set<Photo.ID> { Set(favourites.map(\.id)) }
@@ -26,6 +28,8 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
     private let repository: any FavouritesRepository
     /// What storage is known to hold, in its order.
     private var storedFavourites: [Photo] = []
+    /// What the last attempt to read storage ended in.
+    private var storageState = FavouritesAvailability.loading
     private var lastOperation: Task<Void, Never>?
     private var unfinishedOperations = 0
 
@@ -73,7 +77,7 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
         await run { [self] in
             // A read that failed at launch is tried again before the change is saved. Otherwise the
             // favourites from earlier would show as empty hearts until the next launch.
-            if availability != .available {
+            if storageState != .available {
                 await readStorage()
             }
 
@@ -88,12 +92,12 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
     /// A database that cannot be read leaves the list as it is. The next change tries again.
     private func readStorage() async {
         guard let stored = try? await repository.allFavourites() else {
-            availability = .unavailable
+            storageState = .unavailable
             return
         }
 
         storedFavourites = stored
-        availability = .available
+        storageState = .available
     }
 
     /// Runs `operation` after every operation asked for before it, and returns when it is done.
@@ -111,6 +115,9 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
             // This is also what undoes a change that could not be saved.
             if unfinishedOperations == 0, favourites != storedFavourites {
                 favourites = storedFavourites
+            }
+            if availability != storageState {
+                availability = storageState
             }
         }
         lastOperation = task

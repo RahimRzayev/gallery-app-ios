@@ -93,6 +93,18 @@ struct FavouritesStoreCollectionsTests {
         await saving.value
     }
 
+    @Test("a photo that stops being a favourite leaves its collections at once", .timeLimit(.minutes(1)))
+    func removedFavouriteLeavesAtOnce() async {
+        await repository.hold()
+
+        let removing = Task { await sut.remove(id: "1") }
+        await repository.waitForCalls(3)
+
+        #expect(sut.collections.map(\.photoIDs) == [[], ["2"]])
+        await repository.release()
+        await removing.value
+    }
+
     @Test("a change that could not be saved is undone and reported")
     func undoesAFailedChange() async {
         var reported: [ErrorMessage] = []
@@ -135,7 +147,8 @@ struct FavouritesStoreCollectionsTests {
     func unreadableCollectionsAreNotEmpty() async {
         let repository = InMemoryFavouritesRepository(photos: Photo.samples(1...3), collections: [nature])
         let sut = FavouritesStore(repository: repository)
-        await repository.fail(with: StorageFailure())
+        // The favourites themselves can be read: only the collections cannot.
+        await repository.fail(with: StorageFailure(), onlyOn: .allCollections)
 
         await sut.load()
 

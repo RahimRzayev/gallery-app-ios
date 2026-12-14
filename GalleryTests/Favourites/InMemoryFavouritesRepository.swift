@@ -29,6 +29,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository, FavouriteCollectionsRe
     /// In the order they were created.
     private var collections: [PhotoCollection]
     private var error: (any Error)?
+    private var failingCall: Call?
     private var isHolding = false
 
     /// - Parameters:
@@ -40,8 +41,11 @@ actor InMemoryFavouritesRepository: FavouritesRepository, FavouriteCollectionsRe
     }
 
     /// Makes every later call fail with `error`, or succeed again when it is `nil`.
-    func fail(with error: (any Error)?) {
+    ///
+    /// - Parameter call: When given, only this call fails and every other one succeeds.
+    func fail(with error: (any Error)?, onlyOn call: Call? = nil) {
         self.error = error
+        failingCall = call
     }
 
     /// Makes every call wait, from the next one on, until `release()`.
@@ -134,7 +138,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository, FavouriteCollectionsRe
         while isHolding, !Task.isCancelled {
             await Task.yield()
         }
-        if let error {
+        if let error, failingCall == nil || failingCall == call {
             throw error
         }
     }

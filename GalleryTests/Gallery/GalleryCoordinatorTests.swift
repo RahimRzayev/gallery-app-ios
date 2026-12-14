@@ -75,6 +75,23 @@ struct GalleryCoordinatorTests {
         #expect(await service.requestedPages == [1], "the feed is not asked again")
     }
 
+    @Test("going back from the results shows the feed as it was, without a request", .timeLimit(.minutes(1)))
+    func keepsTheFeedUnderTheResults() async throws {
+        let gallery = try await loadedGallery()
+        _ = try await searchResults(for: "forest", from: gallery)
+
+        navigationController?.popViewController(animated: false)
+        gallery.beginAppearanceTransition(true, animated: false)
+        gallery.endAppearanceTransition()
+        // Time for a load to start, if coming back started one.
+        for _ in 0..<20 { await Task.yield() }
+
+        #expect(navigationController?.topViewController === gallery)
+        #expect(photoCount(in: gallery) == 30)
+        #expect(await service.requestedPages == [1])
+        #expect(await service.searches.count == 1)
+    }
+
     @Test("a photo tapped in the results opens the detail screen on the results", .timeLimit(.minutes(1)))
     func opensDetailFromSearchResults() async throws {
         let gallery = try await loadedGallery()

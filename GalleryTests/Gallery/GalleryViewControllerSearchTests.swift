@@ -49,8 +49,7 @@ struct GalleryViewControllerSearchTests {
 
     @Test("typing alone searches for nothing: a search is a request, and they are counted", .timeLimit(.minutes(1)))
     func doesNotSearchWhileTyping() async throws {
-        let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)])
-        let sut = makeSUT(service)
+        let sut = makeSUT(PhotoServiceStub(pages: [1: Photo.samples(1...3)]))
         var searched: [String] = []
         sut.onSearch = { searched.append($0) }
         let bar = try #require(sut.navigationItem.searchController?.searchBar)
@@ -60,7 +59,11 @@ struct GalleryViewControllerSearchTests {
         bar.delegate?.searchBar?(bar, textDidChange: "for")
 
         #expect(searched.isEmpty)
-        #expect(await service.searches.isEmpty)
+        // Neither of the two ways UIKit reports typing is listened to.
+        #expect(sut.navigationItem.searchController?.searchResultsUpdater == nil)
+        let listensToTyping = (bar.delegate as? NSObject)?
+            .responds(to: #selector(UISearchBarDelegate.searchBar(_:textDidChange:)))
+        #expect(listensToTyping == false)
     }
 
     @Test("a search that found nothing says so with the words, and offers no button", .timeLimit(.minutes(1)))

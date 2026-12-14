@@ -25,19 +25,25 @@ final class PhotoPagerViewModel: PhotoPagerViewModeling {
     /// so the owner of the list can load more of it before the end is reached.
     var onDisplayPhoto: ((Int) -> Void)?
 
-    var currentPhoto: Photo? { source.photos.first { $0.id == currentID } }
+    var currentPhoto: Photo? { photos.first { $0.id == currentID } }
 
-    var neighboursChanged: AnyPublisher<Void, Never> {
-        // The first value is the list as it already is, which is no change.
-        source.photosPublisher.dropFirst().map { _ in () }.eraseToAnyPublisher()
-    }
+    var neighboursChanged: AnyPublisher<Void, Never> { neighboursSubject.eraseToAnyPublisher() }
 
-    private let source: any PhotoListSource
+    private let neighboursSubject = PassthroughSubject<Void, Never>()
+    /// The list as this view model last heard of it.
+    ///
+    /// Kept here and not read from the source each time: a publisher announces a new list just
+    /// before the source itself holds it, and the screen asks for the neighbours the moment it is told.
+    private var photos: [Photo]
     private var currentID: Photo.ID
+    private var subscription: AnyCancellable?
 
     init(source: any PhotoListSource, startID: Photo.ID) {
-        self.source = source
+        photos = source.photos
         currentID = startID
+        subscription = source.photosPublisher.sink { [weak self] photos in
+            self?.listChanged(to: photos)
+        }
     }
 
     func photo(before photo: Photo) -> Photo? {
@@ -50,13 +56,20 @@ final class PhotoPagerViewModel: PhotoPagerViewModeling {
 
     func didShow(_ photo: Photo) {
         currentID = photo.id
-        if let index = source.photos.firstIndex(where: { $0.id == photo.id }) {
+        if let index = photos.firstIndex(where: { $0.id == photo.id }) {
             onDisplayPhoto?(index)
         }
     }
 
+    private func listChanged(to newPhotos: [Photo]) {
+        // The publisher starts with the list as it already is, which is no change.
+        guard newPhotos != photos else { return }
+
+        photos = newPhotos
+        neighboursSubject.send()
+    }
+
     private func neighbour(of photo: Photo, offset: Int) -> Photo? {
-        let photos = source.photos
         guard let index = photos.firstIndex(where: { $0.id == photo.id }) else { return nil }
 
         let neighbourIndex = index + offset

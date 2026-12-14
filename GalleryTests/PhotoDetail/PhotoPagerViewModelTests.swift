@@ -36,12 +36,17 @@ struct PhotoPagerViewModelTests {
     func followsAGrowingList() {
         let sut = makeSUT(startID: "3")
         var changes = 0
-        let subscription = sut.neighboursChanged.sink { changes += 1 }
+        var nextPhotoWhenTold: Photo?
+        let subscription = sut.neighboursChanged.sink {
+            changes += 1
+            nextPhotoWhenTold = sut.photo(after: Photo.sample(id: "3"))
+        }
 
         source.photos = Photo.samples(1...6)
 
         #expect(sut.photo(after: Photo.sample(id: "3")) == Photo.sample(id: "4"))
         #expect(changes == 1)
+        #expect(nextPhotoWhenTold == Photo.sample(id: "4"), "the screen asks at once, and must get the new answer")
         subscription.cancel()
     }
 

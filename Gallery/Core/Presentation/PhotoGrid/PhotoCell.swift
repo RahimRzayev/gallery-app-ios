@@ -2,7 +2,17 @@ import UIKit
 
 /// One square thumbnail of the grid.
 final class PhotoCell: UICollectionViewCell {
+    private enum Badge {
+        static let size: CGFloat = 22
+        static let inset: CGFloat = 6
+        static let symbolPointSize: CGFloat = 11
+    }
+
+    /// Whether the heart that marks a favourite is showing.
+    var showsFavouriteBadge: Bool { !favouriteBadge.isHidden }
+
     private let imageView = UIImageView()
+    private let favouriteBadge = UIImageView()
     private var loadTask: Task<Void, Never>?
     /// The image this cell shows or is loading. A cell is reused for many photos, so a finished
     /// load checks this before showing its image.
@@ -17,6 +27,7 @@ final class PhotoCell: UICollectionViewCell {
         imageView.frame = contentView.bounds
         imageView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         contentView.addSubview(imageView)
+        setUpFavouriteBadge()
 
         isAccessibilityElement = true
         accessibilityTraits = .image
@@ -27,8 +38,33 @@ final class PhotoCell: UICollectionViewCell {
         fatalError("init(coder:) is unavailable: this cell is built in code")
     }
 
-    func configure(with photo: Photo, imageLoader: any ImageLoader) {
+    /// The heart sits on a small disc of the background colour, so it reads on a photo of any colour.
+    private func setUpFavouriteBadge() {
+        favouriteBadge.image = UIImage(
+            systemName: "heart.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: Badge.symbolPointSize, weight: .semibold)
+        )
+        favouriteBadge.tintColor = .systemPink
+        favouriteBadge.contentMode = .center
+        favouriteBadge.backgroundColor = .systemBackground
+        favouriteBadge.layer.cornerRadius = Badge.size / 2
+        favouriteBadge.isHidden = true
+        favouriteBadge.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(favouriteBadge)
+
+        NSLayoutConstraint.activate([
+            favouriteBadge.widthAnchor.constraint(equalToConstant: Badge.size),
+            favouriteBadge.heightAnchor.constraint(equalToConstant: Badge.size),
+            favouriteBadge.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Badge.inset),
+            favouriteBadge.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Badge.inset)
+        ])
+    }
+
+    func configure(with photo: Photo, isFavourite: Bool, imageLoader: any ImageLoader) {
         accessibilityLabel = Self.accessibilityLabel(for: photo)
+        // Set before anything can return early: a cell is told about the same photo again when only its heart changed.
+        favouriteBadge.isHidden = !isFavourite
+        accessibilityValue = isFavourite ? String(localized: "Favourite") : nil
         // The photo's dominant colour fills the square until the image arrives.
         let placeholderColor = photo.placeholderColorHex.flatMap(UIColor.init(hexString:))
         contentView.backgroundColor = placeholderColor ?? .secondarySystemFill

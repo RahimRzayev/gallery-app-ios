@@ -15,13 +15,14 @@ final class GalleryViewController: UIViewController {
 
     private(set) lazy var collectionView = UICollectionView(
         frame: .zero,
-        collectionViewLayout: GalleryGridLayout.make()
+        collectionViewLayout: PhotoGridLayout.make(hasFooter: true)
     )
     private lazy var dataSource = makeDataSource()
     private let refreshControl = UIRefreshControl()
 
     /// The data source holds ids only; the photos themselves are looked up here.
     private var photosByID: [Photo.ID: Photo] = [:]
+    private var favouriteIDs: Set<Photo.ID> = []
     private var nextPageState = GalleryViewState.NextPage.idle
     private var subscriptions: Set<AnyCancellable> = []
     /// Loads this screen started that have not finished yet.
@@ -70,8 +71,10 @@ final class GalleryViewController: UIViewController {
     }
 
     private func makeDataSource() -> UICollectionViewDiffableDataSource<Section, Photo.ID> {
-        let cellRegistration = UICollectionView.CellRegistration<PhotoCell, Photo> { [imageLoader] cell, _, photo in
-            cell.configure(with: photo, imageLoader: imageLoader)
+        let cellRegistration = UICollectionView.CellRegistration<PhotoCell, Photo> { [weak self] cell, _, photo in
+            guard let self else { return }
+
+            cell.configure(with: photo, isFavourite: favouriteIDs.contains(photo.id), imageLoader: imageLoader)
         }
         let footerRegistration = UICollectionView.SupplementaryRegistration<GalleryFooterView>(
             elementKind: UICollectionView.elementKindSectionFooter
@@ -113,8 +116,11 @@ final class GalleryViewController: UIViewController {
         let photos = state.photos
         photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         nextPageState = state.nextPage
+        let changedHearts = favouriteIDs.symmetricDifference(state.favouriteIDs)
+        favouriteIDs = state.favouriteIDs
 
         showPhotos(withIDs: photos.map(\.id))
+        redrawHearts(ofPhotosWithIDs: changedHearts)
         visibleFooter?.show(state.nextPage)
         contentUnavailableConfiguration = makeContentUnavailableConfiguration(for: state.content)
     }
@@ -135,6 +141,17 @@ final class GalleryViewController: UIViewController {
         } else {
             dataSource.apply(snapshot, animatingDifferences: false)
         }
+    }
+
+    /// Has the cells of these photos configured again. The list itself stays as it is.
+    private func redrawHearts(ofPhotosWithIDs ids: Set<Photo.ID>) {
+        var snapshot = dataSource.snapshot()
+        // Favourites from earlier days are mostly not in the feed, and the data source rejects an id it does not hold.
+        let shown = snapshot.itemIdentifiers.filter(ids.contains)
+        guard !shown.isEmpty else { return }
+
+        snapshot.reconfigureItems(shown)
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private var visibleFooter: GalleryFooterView? {

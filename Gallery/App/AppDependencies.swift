@@ -6,6 +6,20 @@ struct AppDependencies: Sendable {
     let photoService: any PhotoService
     let imageLoader: any ImageLoader
     let favouritesRepository: any FavouritesRepository
+    /// Keeps the pictures of favourites on the device. `nil` leaves them to the image cache.
+    let imageKeeper: (any ImageKeeping)?
+
+    init(
+        photoService: any PhotoService,
+        imageLoader: any ImageLoader,
+        favouritesRepository: any FavouritesRepository,
+        imageKeeper: (any ImageKeeping)? = nil
+    ) {
+        self.photoService = photoService
+        self.imageLoader = imageLoader
+        self.favouritesRepository = favouritesRepository
+        self.imageKeeper = imageKeeper
+    }
 }
 
 extension AppDependencies {
@@ -20,23 +34,31 @@ extension AppDependencies {
         imageSessionConfiguration.urlCache = nil
         imageSessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
 
-        let imageStore = DiskImageStore(directory: URL.cachesDirectory.appending(path: "Images"))
+        // Two folders: the cache, which the system may clear, and Application Support for the pictures
+        // of favourites, which it never clears.
+        let imageStore = DiskImageStore(
+            directory: URL.cachesDirectory.appending(path: "Images"),
+            keptDirectory: URL.applicationSupportDirectory.appending(path: "FavouriteImages")
+        )
         // The store only shrinks when asked to. Once per launch is enough, and it need not delay the first screen.
         Task(priority: .utility) {
             await imageStore.trim()
         }
 
+        let imageLoader = CachedImageLoader(
+            httpClient: URLSessionHTTPClient(session: URLSession(configuration: imageSessionConfiguration)),
+            diskStore: imageStore
+        )
+
         return AppDependencies(
             photoService: makePhotoService(accessKey: accessKey, httpClient: URLSessionHTTPClient()),
-            imageLoader: CachedImageLoader(
-                httpClient: URLSessionHTTPClient(session: URLSession(configuration: imageSessionConfiguration)),
-                diskStore: imageStore
-            ),
+            imageLoader: imageLoader,
             // Application Support, not Caches: favourites are the person's own data. The system never
             // clears this folder to free space, and it is part of the device backup.
             favouritesRepository: CoreDataFavouritesRepository(
                 storeURL: URL.applicationSupportDirectory.appending(path: "Gallery.sqlite")
-            )
+            ),
+            imageKeeper: imageLoader
         )
     }
 

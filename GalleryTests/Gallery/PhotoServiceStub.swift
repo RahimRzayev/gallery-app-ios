@@ -52,14 +52,14 @@ actor PhotoServiceStub: PhotoService {
 
     /// Returns once `page` has been requested at least `count` times.
     func waitForRequest(page: Int, count: Int = 1) async {
-        while requestedPages.count(where: { $0 == page }) < count {
+        while requestedPages.count(where: { $0 == page }) < count, !Task.isCancelled {
             await Task.yield()
         }
     }
 
     /// Returns once a held request has been cancelled by its caller.
     func waitForCancelledRequest() async {
-        while cancelledRequestCount == 0 {
+        while cancelledRequestCount == 0, !Task.isCancelled {
             await Task.yield()
         }
     }

@@ -38,7 +38,28 @@ struct AppCoordinatorTests {
     func startLoadsFavourites() async {
         await favouritesRepository.waitForCalls()
 
-        #expect(await favouritesRepository.calls == [.favouriteIDs])
+        #expect(await favouritesRepository.calls == [.allFavourites])
+    }
+
+    @Test("the Favourites tab lists the favourites that were read at start", .timeLimit(.minutes(1)))
+    func favouritesTabShowsStoredFavourites() async throws {
+        let app = AppCoordinator(
+            window: WindowSpy(),
+            dependencies: AppDependencies(
+                photoService: PhotoServiceStub(),
+                imageLoader: ImageLoaderStub(),
+                favouritesRepository: InMemoryFavouritesRepository(photos: Photo.samples(1...2))
+            )
+        )
+        app.start()
+        let favouritesFlow = try #require(app.childCoordinators.last as? FavouritesCoordinator)
+        let navigationController = try #require(favouritesFlow.rootViewController as? UINavigationController)
+        let favourites = try #require(navigationController.viewControllers.first as? FavouritesViewController)
+        favourites.loadViewIfNeeded()
+
+        await waitUntil { favourites.collectionView.numberOfSections == 1 }
+
+        #expect(favourites.collectionView.numberOfItems(inSection: 0) == 2)
     }
 
     @Test("a favourite that cannot be saved is explained in an alert", .timeLimit(.minutes(1)))

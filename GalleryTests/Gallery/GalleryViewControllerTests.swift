@@ -7,13 +7,51 @@ import UIKit
 @MainActor
 @Suite("GalleryViewController")
 struct GalleryViewControllerTests {
-    private func makeSUT(_ service: PhotoServiceStub) -> GalleryViewController {
+    private func makeSUT(
+        _ service: PhotoServiceStub,
+        favourites: FavouritesStore = .withoutFavourites()
+    ) -> GalleryViewController {
         let sut = GalleryViewController(
-            viewModel: GalleryViewModel(photoService: service),
+            viewModel: GalleryViewModel(photoService: service, favourites: favourites),
             imageLoader: ImageLoaderStub()
         )
         sut.loadViewIfNeeded()
         return sut
+    }
+
+    private func cell(_ item: Int, in sut: GalleryViewController) -> PhotoCell? {
+        sut.collectionView.cellForItem(at: IndexPath(item: item, section: 0)) as? PhotoCell
+    }
+
+    @Test("a photo that becomes a favourite gets a heart on its thumbnail, and loses it again", .timeLimit(.minutes(1)))
+    func marksFavourites() async throws {
+        let store = FavouritesStore(repository: InMemoryFavouritesRepository())
+        let sut = makeSUT(PhotoServiceStub(pages: [1: Photo.samples(1...3)]), favourites: store)
+        sut.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        await waitUntil { sut.collectionView.numberOfSections == 1 }
+        sut.view.layoutIfNeeded()
+        #expect(try #require(cell(1, in: sut)).showsFavouriteBadge == false)
+
+        await store.toggle(Photo.sample(id: "2"))
+        sut.view.layoutIfNeeded()
+        #expect(try #require(cell(1, in: sut)).showsFavouriteBadge)
+        #expect(try #require(cell(0, in: sut)).showsFavouriteBadge == false)
+
+        await store.toggle(Photo.sample(id: "2"))
+        sut.view.layoutIfNeeded()
+        #expect(try #require(cell(1, in: sut)).showsFavouriteBadge == false)
+    }
+
+    @Test("favourites from earlier that are not in the feed leave the grid as it is", .timeLimit(.minutes(1)))
+    func ignoresFavouritesOutsideTheFeed() async {
+        let store = FavouritesStore(repository: InMemoryFavouritesRepository(photos: [Photo.sample(id: "99")]))
+        let sut = makeSUT(PhotoServiceStub(pages: [1: Photo.samples(1...3)]), favourites: store)
+        await waitUntil { sut.collectionView.numberOfSections == 1 }
+
+        await store.load()
+        await store.remove(id: "99")
+
+        #expect(sut.collectionView.numberOfItems(inSection: 0) == 3)
     }
 
     private func unavailableText(of sut: GalleryViewController) -> String? {

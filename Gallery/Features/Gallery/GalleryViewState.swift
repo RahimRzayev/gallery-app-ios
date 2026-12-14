@@ -2,6 +2,8 @@
 struct GalleryViewState: Equatable {
     var content: Content = .loading
     var nextPage: NextPage = .idle
+    /// The photos that carry a heart. May name photos that are not in the list.
+    var favouriteIDs: Set<Photo.ID> = []
 
     /// What fills the screen.
     enum Content: Equatable {

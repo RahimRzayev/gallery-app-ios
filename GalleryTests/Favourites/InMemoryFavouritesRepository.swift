@@ -6,7 +6,6 @@
 actor InMemoryFavouritesRepository: FavouritesRepository {
     enum Call: Equatable {
         case allFavourites
-        case favouriteIDs
         case add(Photo.ID)
         case remove(Photo.ID)
     }
@@ -15,7 +14,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     /// The calls that change what is stored, in the order they arrived.
     var changes: [Call] {
-        calls.filter { $0 != .allFavourites && $0 != .favouriteIDs }
+        calls.filter { $0 != .allFavourites }
     }
 
     private var photos: [Photo]
@@ -43,7 +42,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     /// Returns once at least `count` calls have arrived.
     func waitForCalls(_ count: Int = 1) async {
-        while calls.count < count {
+        while calls.count < count, !Task.isCancelled {
             await Task.yield()
         }
     }
@@ -51,11 +50,6 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
     func allFavourites() async throws -> [Photo] {
         try await begin(.allFavourites)
         return photos
-    }
-
-    func favouriteIDs() async throws -> Set<Photo.ID> {
-        try await begin(.favouriteIDs)
-        return Set(photos.map(\.id))
     }
 
     func add(_ photo: Photo) async throws {
@@ -72,11 +66,18 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     private func begin(_ call: Call) async throws {
         calls.append(call)
-        while isHolding {
+        while isHolding, !Task.isCancelled {
             await Task.yield()
         }
         if let error {
             throw error
         }
+    }
+}
+
+extension FavouritesStore {
+    /// A store over empty storage, for tests in which favourites play no part.
+    static func withoutFavourites() -> FavouritesStore {
+        FavouritesStore(repository: InMemoryFavouritesRepository())
     }
 }

@@ -44,7 +44,7 @@ actor HTTPClientStub: HTTPClient {
 
     /// Returns once at least `count` requests have reached the network.
     func waitForRequests(_ count: Int) async {
-        while requests.count < count {
+        while requests.count < count, !Task.isCancelled {
             await Task.yield()
         }
     }

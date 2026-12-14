@@ -114,12 +114,12 @@ struct PhotoDetailViewControllerTests {
         tapHeart(of: sut)
         await waitUntil { sut.favouriteButton.isSelected }
         await repository.waitForCalls(1)
-        #expect(try await repository.favouriteIDs() == ["1"])
+        #expect(try await repository.allFavourites().map(\.id) == ["1"])
 
         tapHeart(of: sut)
         await waitUntil { !sut.favouriteButton.isSelected }
         await repository.waitForCalls(3)
-        #expect(try await repository.favouriteIDs().isEmpty)
+        #expect(try await repository.allFavourites().isEmpty)
     }
 
     @Test("a heart tapped just before the page goes away is still saved", .timeLimit(.minutes(1)))
@@ -139,7 +139,7 @@ struct PhotoDetailViewControllerTests {
         await letStartedTasksRun()
 
         #expect(await repository.changes == [.add("1")])
-        #expect(try await repository.favouriteIDs() == ["1"])
+        #expect(try await repository.allFavourites().map(\.id) == ["1"])
     }
 
     @Test("the grid's picture is there at once, then the detail-sized one replaces it", .timeLimit(.minutes(1)))

@@ -67,6 +67,13 @@ extension ErrorMessage {
         symbolName: "heart.slash"
     )
 
+    /// The database of the favourites could not be opened or read.
+    static let favouritesUnavailable = ErrorMessage(
+        title: String(localized: "Favourites are unavailable"),
+        detail: String(localized: "The app couldn't open its storage. Close the app and open it again."),
+        symbolName: "heart.slash"
+    )
+
     private static let general = ErrorMessage(
         title: String(localized: "Something went wrong"),
         detail: String(localized: "Try again in a moment."),

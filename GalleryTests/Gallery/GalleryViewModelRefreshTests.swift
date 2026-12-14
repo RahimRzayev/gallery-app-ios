@@ -47,7 +47,7 @@ struct GalleryViewModelRefreshTests {
     @Test("refreshing a gallery that failed to load shows the photos, or the newest reason it cannot")
     func refreshWithoutPhotosUpdatesTheScreen() async {
         let service = PhotoServiceStub(pages: [1: Photo.samples(1...3)], error: NetworkError.offline)
-        let sut = GalleryViewModel(photoService: service)
+        let sut = GalleryViewModel(photoService: service, favourites: FavouritesStore.withoutFavourites())
         var reported: [ErrorMessage] = []
         let subscription = sut.refreshFailures.sink { reported.append($0) }
         await sut.loadFirstPage()

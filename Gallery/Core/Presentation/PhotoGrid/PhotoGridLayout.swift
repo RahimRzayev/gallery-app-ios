@@ -1,7 +1,8 @@
 import UIKit
 
 /// The photo grid: square cells with thin gaps, in as many columns as fit. The look of the Photos app.
-enum GalleryGridLayout {
+/// Shared by every screen that shows photos as a grid.
+enum PhotoGridLayout {
     static let spacing: CGFloat = 2
     /// A column is added for every this many points of width.
     static let minimumCellWidth: CGFloat = 130
@@ -13,8 +14,10 @@ enum GalleryGridLayout {
         max(minimumColumnCount, Int(width / minimumCellWidth))
     }
 
+    /// - Parameter hasFooter: Whether the grid ends in a footer, for a list that loads page by page.
+    ///   A grid that declares a footer must also supply one.
     @MainActor
-    static func make() -> UICollectionViewCompositionalLayout {
+    static func make(hasFooter: Bool) -> UICollectionViewCompositionalLayout {
         UICollectionViewCompositionalLayout { _, environment in
             let width = environment.container.effectiveContentSize.width
             let columns = columnCount(forWidth: width)
@@ -36,15 +39,17 @@ enum GalleryGridLayout {
             // Flexible, so the fraction of a point lost to rounding is shared between the gaps.
             row.interItemSpacing = .flexible(spacing)
 
-            let footer = NSCollectionLayoutBoundarySupplementaryItem(
-                layoutSize: NSCollectionLayoutSize(widthDimension: fullWidth, heightDimension: .estimated(64)),
-                elementKind: UICollectionView.elementKindSectionFooter,
-                alignment: .bottom
-            )
-
             let section = NSCollectionLayoutSection(group: row)
             section.interGroupSpacing = spacing
-            section.boundarySupplementaryItems = [footer]
+            if hasFooter {
+                section.boundarySupplementaryItems = [
+                    NSCollectionLayoutBoundarySupplementaryItem(
+                        layoutSize: NSCollectionLayoutSize(widthDimension: fullWidth, heightDimension: .estimated(64)),
+                        elementKind: UICollectionView.elementKindSectionFooter,
+                        alignment: .bottom
+                    )
+                ]
+            }
             return section
         }
     }

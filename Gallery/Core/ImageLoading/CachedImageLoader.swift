@@ -1,12 +1,16 @@
 import UIKit
 
 /// Loads images, looking in memory first, then on disk, and only then on the network.
-actor CachedImageLoader: ImageLoader {
+actor CachedImageLoader: ImageLoader, ImageKeeping {
     private let httpClient: any HTTPClient
     private let diskStore: DiskImageStore
     private let memoryCache: ImageMemoryCache
     /// Loads in progress, so several callers wanting the same image wait for one download.
     private var loadsInProgress: [URL: Load] = [:]
+    /// The run of `keepOnly` asked for last. Each run waits for the one before it.
+    private var lastKeeping: Task<Void, Never>?
+    /// The images to keep, as last asked for.
+    private var urlsToKeep: Set<URL> = []
 
     /// One shared load and the number of callers still waiting for it.
     private struct Load {
@@ -44,6 +48,34 @@ actor CachedImageLoader: ImageLoader {
         } onCancel: {
             Task { await self.waiterDidCancel(url: url, loadID: load.id) }
         }
+    }
+
+    func keepOnly(_ urls: [URL]) async {
+        // One run at a time, in the order they were asked for. Two runs side by side could delete
+        // a file the other has just decided to keep; in order, the list asked for last is what stays.
+        let previous = lastKeeping
+        let keeping = Task {
+            await previous?.value
+            urlsToKeep = Set(urls)
+            await diskStore.releaseKept(except: urls)
+            for url in urls {
+                await keep(url)
+            }
+        }
+        lastKeeping = keeping
+        await keeping.value
+    }
+
+    /// Keeps the image for `url`, loading it when it is not on disk.
+    private func keep(_ url: URL) async {
+        if await diskStore.keep(url) {
+            return
+        }
+        // Loaded like an image for a screen. A download that is already running is waited for
+        // instead of started a second time, and an error page fails the load, so it is never kept.
+        _ = try? await joinLoad(for: url).task.value
+        // Moves the file a load has put in the cache. A load that downloaded it has done so already.
+        _ = await diskStore.keep(url)
     }
 
     /// Returns the load in progress for `url` with this caller counted in, or starts one.
@@ -102,6 +134,10 @@ actor CachedImageLoader: ImageLoader {
             throw NetworkError.decodingFailed
         }
         await diskStore.store(data, for: url)
+        // An image to keep that could not be downloaded when it was asked for is kept now.
+        if urlsToKeep.contains(url) {
+            _ = await diskStore.keep(url)
+        }
         return image
     }
 

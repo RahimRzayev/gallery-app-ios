@@ -49,7 +49,11 @@ final class FavouritesCoordinator: TabCoordinator {
             in: PhotoListSnapshot(photos: photos),
             imageLoader: imageLoader,
             favouritesStore: favouritesStore
-        )
+        ) { [weak favourites] index in
+            guard photos.indices.contains(index) else { return }
+
+            favourites?.revealOnReturn(photoWithID: photos[index].id)
+        }
         navigationController.pushViewController(pager, animated: true)
     }
 }

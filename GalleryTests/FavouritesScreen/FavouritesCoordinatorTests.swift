@@ -46,6 +46,28 @@ struct FavouritesCoordinatorTests {
         #expect(navigationController?.viewControllers.count == 2)
     }
 
+    @Test("the grid follows the favourite shown in detail, so it is there on the way back")
+    func gridFollowsTheDetailScreen() async throws {
+        // More favourites than fit on one screen.
+        let manyFavourites = FavouritesStore(repository: InMemoryFavouritesRepository(photos: Photo.samples(1...30)))
+        let coordinator = FavouritesCoordinator(imageLoader: ImageLoaderStub(), favouritesStore: manyFavourites)
+        coordinator.start()
+        let navigationController = try #require(coordinator.rootViewController as? UINavigationController)
+        let favourites = try #require(navigationController.viewControllers.first as? FavouritesViewController)
+        favourites.view.frame = CGRect(x: 0, y: 0, width: 393, height: 600)
+        await manyFavourites.load()
+        favourites.view.layoutIfNeeded()
+        let lastPhoto = IndexPath(item: 29, section: 0)
+        let grid = favourites.collectionView
+        #expect(try grid.bounds.intersects(#require(grid.layoutAttributesForItem(at: lastPhoto)).frame) == false)
+
+        favourites.onSelectPhoto?("30")
+        (navigationController.viewControllers.last as? PhotoPagerViewController)?.loadViewIfNeeded()
+        favourites.viewIsAppearing(false) // what UIKit calls when the grid comes back
+
+        #expect(try grid.bounds.intersects(#require(grid.layoutAttributesForItem(at: lastPhoto)).frame))
+    }
+
     @Test("a second tap while the detail screen is opening does not open another one")
     func opensOneDetailScreenPerTap() async throws {
         let favourites = try await loadedFavourites()

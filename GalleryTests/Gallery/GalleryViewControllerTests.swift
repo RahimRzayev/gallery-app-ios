@@ -54,6 +54,92 @@ struct GalleryViewControllerTests {
         #expect(sut.collectionView.numberOfItems(inSection: 0) == 3)
     }
 
+    /// The grid with one page of photos, on a screen that shows only its first rows.
+    private func loadedGrid() async -> GalleryViewController {
+        let sut = makeSUT(PhotoServiceStub(pages: [1: Photo.samples(1...30)]))
+        sut.view.frame = CGRect(x: 0, y: 0, width: 393, height: 600)
+        await waitUntil { sut.collectionView.numberOfSections == 1 }
+        sut.view.layoutIfNeeded()
+        return sut
+    }
+
+    private func frame(ofItem item: Int, in sut: GalleryViewController) -> CGRect {
+        sut.collectionView.layoutAttributesForItem(at: IndexPath(item: item, section: 0))?.frame ?? .null
+    }
+
+    private func isInView(item: Int, of sut: GalleryViewController) -> Bool {
+        sut.collectionView.bounds.intersects(frame(ofItem: item, in: sut))
+    }
+
+    @Test("a photo noted while the grid is covered is scrolled to when the grid comes back", .timeLimit(.minutes(1)))
+    func revealsAPhotoOnReturn() async {
+        let sut = await loadedGrid()
+
+        sut.revealOnReturn(photoWithID: "30")
+        #expect(isInView(item: 29, of: sut) == false, "the grid does not move while it is covered")
+
+        sut.viewIsAppearing(false)
+        #expect(isInView(item: 29, of: sut))
+    }
+
+    @Test("the grid is scrolled for the size it has when it comes back", .timeLimit(.minutes(1)))
+    func revealsForTheSizeOnReturn() async {
+        let sut = await loadedGrid()
+        sut.revealOnReturn(photoWithID: "30")
+
+        // The device was turned while the detail screen was on top.
+        sut.view.frame = CGRect(x: 0, y: 0, width: 852, height: 320)
+        sut.view.layoutIfNeeded()
+        sut.viewIsAppearing(false)
+
+        #expect(sut.collectionView.bounds.contains(frame(ofItem: 29, in: sut)))
+    }
+
+    @Test("a photo in view, or one the grid does not hold, leaves the grid where it is", .timeLimit(.minutes(1)))
+    func leavesTheGridForAPhotoInView() async {
+        let sut = await loadedGrid()
+        sut.collectionView.contentOffset.y = 40
+
+        for id in ["5", "999"] {
+            sut.revealOnReturn(photoWithID: id)
+            sut.viewIsAppearing(false)
+        }
+
+        #expect(sut.collectionView.contentOffset.y == 40)
+    }
+
+    /// The grid scrolled so that its first row shows only under a bar 100 points tall.
+    private func gridWithFirstRowUnderABar() async -> GalleryViewController {
+        let sut = await loadedGrid()
+        sut.collectionView.contentInset.top = 100
+        sut.collectionView.contentOffset.y = 50
+        return sut
+    }
+
+    @Test("a photo that was tapped under a bar stays where it was tapped", .timeLimit(.minutes(1)))
+    func leavesATappedPhotoUnderABar() async {
+        let sut = await gridWithFirstRowUnderABar()
+
+        sut.collectionView(sut.collectionView, didSelectItemAt: IndexPath(item: 0, section: 0))
+        sut.revealOnReturn(photoWithID: "1")
+        sut.viewIsAppearing(false)
+
+        #expect(sut.collectionView.contentOffset.y == 50)
+    }
+
+    @Test("a photo reached by swiping is brought out from under a bar", .timeLimit(.minutes(1)))
+    func revealsASwipedToPhotoUnderABar() async {
+        let sut = await gridWithFirstRowUnderABar()
+
+        sut.collectionView(sut.collectionView, didSelectItemAt: IndexPath(item: 29, section: 0))
+        sut.revealOnReturn(photoWithID: "1")
+        sut.viewIsAppearing(false)
+
+        #expect(sut.collectionView.contentOffset.y < 50)
+        let clearOfTheBar = sut.collectionView.bounds.inset(by: sut.collectionView.adjustedContentInset)
+        #expect(clearOfTheBar.contains(frame(ofItem: 0, in: sut)))
+    }
+
     private func unavailableText(of sut: GalleryViewController) -> String? {
         (sut.contentUnavailableConfiguration as? UIContentUnavailableConfiguration)?.text
     }

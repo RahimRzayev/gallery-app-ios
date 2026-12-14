@@ -52,11 +52,14 @@ final class GalleryCoordinator: TabCoordinator {
             imageLoader: imageLoader,
             favouritesStore: favouritesStore
         ) { [weak gallery, weak list] index in
-            gallery?.loadNextPageIfNeeded(displayedIndex: index)
+            guard let gallery, let photos = list?.photos, photos.indices.contains(index) else { return }
+
+            gallery.revealOnReturn(photoWithID: photos[index].id)
+            gallery.loadNextPageIfNeeded(displayedIndex: index)
             // The detail screen has nowhere to say that a page failed to load.
             // Arriving at the last photo tries that page once more instead.
-            if let list, index == list.photos.count - 1 {
-                gallery?.retryNextPage()
+            if index == photos.count - 1 {
+                gallery.retryNextPage()
             }
         }
         navigationController.pushViewController(pager, animated: true)

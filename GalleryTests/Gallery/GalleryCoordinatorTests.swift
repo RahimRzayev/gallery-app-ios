@@ -65,6 +65,21 @@ struct GalleryCoordinatorTests {
         #expect(navigationController?.viewControllers.count == 2)
     }
 
+    @Test("the grid follows the photo shown in detail, so it is there on the way back", .timeLimit(.minutes(1)))
+    func gridFollowsTheDetailScreen() async throws {
+        let gallery = try await loadedGallery()
+        gallery.view.frame = CGRect(x: 0, y: 0, width: 393, height: 600)
+        gallery.view.layoutIfNeeded()
+        let lastPhoto = IndexPath(item: 29, section: 0)
+        let grid = gallery.collectionView
+        #expect(try grid.bounds.intersects(#require(grid.layoutAttributesForItem(at: lastPhoto)).frame) == false)
+
+        _ = try openDetail(ofPhoto: "30", from: gallery)
+        gallery.viewIsAppearing(false) // what UIKit calls when the grid comes back
+
+        #expect(try grid.bounds.intersects(#require(grid.layoutAttributesForItem(at: lastPhoto)).frame))
+    }
+
     @Test("showing one of the last photos in detail loads the next page of the grid", .timeLimit(.minutes(1)))
     func detailLoadsMoreOfTheList() async throws {
         let gallery = try await loadedGallery()

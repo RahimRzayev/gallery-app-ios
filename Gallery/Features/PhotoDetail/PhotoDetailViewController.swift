@@ -16,7 +16,9 @@ final class PhotoDetailViewController: UIViewController {
     /// The photo this page shows. The pager uses it to find the pages next to this one.
     var photo: Photo { viewModel.photo }
 
-    let imageView = UIImageView()
+    /// The picture, in a frame it can be zoomed in.
+    let zoomView = PhotoZoomView()
+    var imageView: UIImageView { zoomView.imageView }
     let titleLabel = UILabel()
     let subtitleLabel = UILabel()
     let descriptionLabel = UILabel()
@@ -71,6 +73,11 @@ final class PhotoDetailViewController: UIViewController {
         loadImage()
     }
 
+    /// Undoes any zoom, at once. For a page that has just been swiped away.
+    func showWholePicture() {
+        zoomView.zoomOut()
+    }
+
     // MARK: - Setup
 
     private func setUpViews() {
@@ -91,6 +98,9 @@ final class PhotoDetailViewController: UIViewController {
         }
 
         favouriteButton.addAction(UIAction { [weak self] _ in self?.toggleFavourite() }, for: .primaryActionTriggered)
+
+        // Zoomed in, a finger moves the picture inside its frame. The page under it keeps still.
+        zoomView.onZoomedChange = { [weak self] isZoomedIn in self?.scrollView.isScrollEnabled = !isZoomedIn }
 
         let failureLabel = UILabel()
         failureLabel.text = String(localized: "Couldn't load this photo")
@@ -127,10 +137,10 @@ final class PhotoDetailViewController: UIViewController {
         scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(scrollView)
         scrollView.addSubview(contentView)
-        for subview in [imageView, imageFailureView, texts] {
+        for subview in [zoomView, imageFailureView, texts] {
             contentView.addSubview(subview)
         }
-        for constrained in [contentView, imageView, imageFailureView, texts] {
+        for constrained in [contentView, zoomView, imageFailureView, texts] {
             constrained.translatesAutoresizingMaskIntoConstraints = false
         }
 
@@ -148,7 +158,7 @@ final class PhotoDetailViewController: UIViewController {
 
             // The texts end at the readable margin. Their container runs on to the edge of the page:
             // the heart's touch target reaches past that margin, and a view takes no taps outside its parent.
-            texts.topAnchor.constraint(equalTo: imageView.bottomAnchor, constant: Layout.imageToTexts),
+            texts.topAnchor.constraint(equalTo: zoomView.bottomAnchor, constant: Layout.imageToTexts),
             texts.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
             texts.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             texts.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Layout.bottom),
@@ -160,26 +170,26 @@ final class PhotoDetailViewController: UIViewController {
     /// The picture is as wide as the page unless that would push the texts off the screen.
     /// Then it keeps its proportions and sits in the middle, narrower.
     private func pictureConstraints() -> [NSLayoutConstraint] {
-        let fillsWidth = imageView.widthAnchor.constraint(equalTo: contentView.widthAnchor)
+        let fillsWidth = zoomView.widthAnchor.constraint(equalTo: contentView.widthAnchor)
         fillsWidth.priority = .defaultHigh
 
         return [
-            imageView.topAnchor.constraint(equalTo: contentView.topAnchor),
-            imageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            imageView.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor),
+            zoomView.topAnchor.constraint(equalTo: contentView.topAnchor),
+            zoomView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            zoomView.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor),
             fillsWidth,
-            imageView.widthAnchor.constraint(
-                equalTo: imageView.heightAnchor,
+            zoomView.widthAnchor.constraint(
+                equalTo: zoomView.heightAnchor,
                 multiplier: viewModel.content.aspectRatio
             ),
-            imageView.heightAnchor.constraint(
+            zoomView.heightAnchor.constraint(
                 lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
                 constant: -Layout.roomForTexts
             ),
 
-            imageFailureView.centerXAnchor.constraint(equalTo: imageView.centerXAnchor),
-            imageFailureView.centerYAnchor.constraint(equalTo: imageView.centerYAnchor),
-            imageFailureView.leadingAnchor.constraint(greaterThanOrEqualTo: imageView.leadingAnchor, constant: 16),
+            imageFailureView.centerXAnchor.constraint(equalTo: zoomView.centerXAnchor),
+            imageFailureView.centerYAnchor.constraint(equalTo: zoomView.centerYAnchor),
+            imageFailureView.leadingAnchor.constraint(greaterThanOrEqualTo: zoomView.leadingAnchor, constant: 16),
             retryButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         ]
     }

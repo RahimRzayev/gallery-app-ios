@@ -107,6 +107,49 @@ struct PhotoDetailViewControllerTests {
         #expect(abs(pictureFrame(of: sut).midX - sut.view.bounds.midX) < 0.5)
     }
 
+    /// A page laid out at an iPhone's size, with a picture in it.
+    private func makeLaidOutSUT() -> PhotoDetailViewController {
+        let sut = makeSUT(photo)
+        sut.imageView.image = UIImage()
+        sut.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        sut.view.layoutIfNeeded()
+        return sut
+    }
+
+    @Test("while the picture is zoomed in the page keeps still, and scrolls again once it is whole")
+    func pageKeepsStillWhileZoomed() {
+        let sut = makeLaidOutSUT()
+
+        sut.zoomView.toggleZoom(at: CGPoint(x: 100, y: 80), animated: false)
+        #expect(sut.scrollView.isScrollEnabled == false)
+
+        sut.zoomView.toggleZoom(at: CGPoint(x: 100, y: 80), animated: false)
+        #expect(sut.scrollView.isScrollEnabled)
+    }
+
+    @Test("a zoomed page turned on its side shows the whole picture and scrolls again")
+    func pageScrollsAgainAfterResizingWhileZoomed() {
+        let sut = makeLaidOutSUT()
+        sut.zoomView.toggleZoom(at: CGPoint(x: 100, y: 80), animated: false)
+
+        sut.view.frame = CGRect(x: 0, y: 0, width: 874, height: 402)
+        sut.view.layoutIfNeeded()
+
+        #expect(sut.zoomView.isZoomedIn == false)
+        #expect(sut.scrollView.isScrollEnabled)
+    }
+
+    @Test("asked for the whole picture, a zoomed page shows it and scrolls again")
+    func showsTheWholePictureWhenAsked() {
+        let sut = makeLaidOutSUT()
+        sut.zoomView.toggleZoom(at: CGPoint(x: 100, y: 80), animated: false)
+
+        sut.showWholePicture()
+
+        #expect(sut.zoomView.isZoomedIn == false)
+        #expect(sut.scrollView.isScrollEnabled)
+    }
+
     @Test("a photo without a title or a description leaves their places out")
     func hidesMissingTexts() {
         let sample = Photo.sample(id: "1")

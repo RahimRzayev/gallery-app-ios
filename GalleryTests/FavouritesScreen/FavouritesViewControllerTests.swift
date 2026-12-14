@@ -18,7 +18,7 @@ struct FavouritesViewControllerTests {
 
     private func makeSUT() -> FavouritesViewController {
         let sut = FavouritesViewController(
-            viewModel: FavouritesViewModel(favourites: store),
+            viewModel: FavouritesViewModel(favourites: store, collections: store),
             imageLoader: ImageLoaderStub()
         )
         sut.loadViewIfNeeded()

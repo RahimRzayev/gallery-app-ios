@@ -118,7 +118,7 @@ final class FavouritesViewController: UIViewController {
     private func makeContentUnavailableConfiguration(
         for state: FavouritesViewState
     ) -> UIContentUnavailableConfiguration? {
-        switch state {
+        switch state.content {
         case .photos:
             return nil
         case .loading:
@@ -128,6 +128,11 @@ final class FavouritesViewController: UIViewController {
             configuration.image = UIImage(systemName: "heart")
             configuration.text = String(localized: "No favourites yet")
             configuration.secondaryText = String(localized: "Tap the heart on a photo to keep it here.")
+            return configuration
+        case .emptyCollection(let name):
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.image = UIImage(systemName: "rectangle.stack")
+            configuration.text = String(localized: "No photos in “\(name)”")
             return configuration
         case .unavailable(let message):
             var configuration = UIContentUnavailableConfiguration.empty()

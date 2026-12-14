@@ -25,18 +25,10 @@ final class FavouritePhotoEntity: NSManagedObject {
     /// The entity's name in `Gallery.xcdatamodeld`.
     private static let entityName = "FavouritePhoto"
     /// The name of the `id` attribute, checked by the compiler.
-    static let idKey = #keyPath(FavouritePhotoEntity.id)
+    private static let idKey = #keyPath(FavouritePhotoEntity.id)
 
     static func request() -> NSFetchRequest<FavouritePhotoEntity> {
         NSFetchRequest(entityName: entityName)
-    }
-
-    /// A request for the photo ids alone, each as a dictionary with the key `idKey`. No photo is loaded.
-    static func idsRequest() -> NSFetchRequest<NSDictionary> {
-        let request = NSFetchRequest<NSDictionary>(entityName: entityName)
-        request.resultType = .dictionaryResultType
-        request.propertiesToFetch = [idKey]
-        return request
     }
 
     /// A request for the favourite with this photo id.

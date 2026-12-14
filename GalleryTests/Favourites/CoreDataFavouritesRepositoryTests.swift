@@ -65,7 +65,7 @@ final class CoreDataFavouritesRepositoryTests {
         let first = makeSUT()
         let second = makeSUT()
         // Both are open before either writes, so neither can know what the other is about to add.
-        _ = try await (first.favouriteIDs(), second.favouriteIDs())
+        _ = try await (first.allFavourites(), second.allFavourites())
 
         async let firstAdd: Void = first.add(Photo.sample(id: "1"))
         async let secondAdd: Void = second.add(Photo.sample(id: "1"))
@@ -104,18 +104,6 @@ final class CoreDataFavouritesRepositoryTests {
         try await sut.remove(id: "2")
 
         #expect(try await sut.allFavourites() == [Photo.sample(id: "1")])
-    }
-
-    @Test("the ids of the favourites can be asked for on their own")
-    func reportsFavouriteIDs() async throws {
-        let sut = makeSUT()
-        #expect(try await sut.favouriteIDs().isEmpty)
-
-        try await sut.add(Photo.sample(id: "1"))
-        try await sut.add(Photo.sample(id: "2"))
-        try await sut.remove(id: "1")
-
-        #expect(try await sut.favouriteIDs() == ["2"])
     }
 
     @Test("favourites are still there when the database is opened again")
@@ -169,7 +157,6 @@ final class CoreDataFavouritesRepositoryTests {
         let sut = makeSUT()
 
         await #expect(throws: (any Error).self) { try await sut.allFavourites() }
-        await #expect(throws: (any Error).self) { try await sut.favouriteIDs() }
         await #expect(throws: (any Error).self) { try await sut.add(Photo.sample(id: "1")) }
         await #expect(throws: (any Error).self) { try await sut.remove(id: "1") }
     }

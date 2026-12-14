@@ -6,7 +6,6 @@
 actor InMemoryFavouritesRepository: FavouritesRepository {
     enum Call: Equatable {
         case allFavourites
-        case favouriteIDs
         case add(Photo.ID)
         case remove(Photo.ID)
     }
@@ -15,7 +14,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     /// The calls that change what is stored, in the order they arrived.
     var changes: [Call] {
-        calls.filter { $0 != .allFavourites && $0 != .favouriteIDs }
+        calls.filter { $0 != .allFavourites }
     }
 
     private var photos: [Photo]
@@ -51,11 +50,6 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
     func allFavourites() async throws -> [Photo] {
         try await begin(.allFavourites)
         return photos
-    }
-
-    func favouriteIDs() async throws -> Set<Photo.ID> {
-        try await begin(.favouriteIDs)
-        return Set(photos.map(\.id))
     }
 
     func add(_ photo: Photo) async throws {

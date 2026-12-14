@@ -186,7 +186,7 @@ final class CachedImageLoaderTests {
         #expect(try await afterRestart.image(for: otherURL).size == CGSize(width: 3, height: 5))
     }
 
-    @Test("requests for the same image made while it is downloading share that one download")
+    @Test("requests for the same image made while it is downloading share that one download", .timeLimit(.minutes(1)))
     func sharesOneDownloadBetweenSimultaneousRequests() async throws {
         let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), holdsResponses: true)
         let sut = makeSUT(client)

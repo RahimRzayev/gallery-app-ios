@@ -2,8 +2,8 @@
 import Testing
 import UIKit
 
-@Suite("GalleryGridLayout")
-struct GalleryGridLayoutTests {
+@Suite("PhotoGridLayout")
+struct PhotoGridLayoutTests {
     @Test("the grid has three columns on a phone and gains one for every 130 points beyond that", arguments: [
         (320.0, 3),   // smallest phone
         (402.0, 3),   // iPhone, portrait
@@ -14,7 +14,7 @@ struct GalleryGridLayoutTests {
         (1366.0, 10)  // largest iPad, landscape
     ])
     func choosesColumnCount(width: Double, columns: Int) {
-        #expect(GalleryGridLayout.columnCount(forWidth: CGFloat(width)) == columns)
+        #expect(PhotoGridLayout.columnCount(forWidth: CGFloat(width)) == columns)
     }
 
     @MainActor
@@ -22,7 +22,7 @@ struct GalleryGridLayoutTests {
     func laysOutSquareCellsInRows() throws {
         let collectionView = UICollectionView(
             frame: CGRect(x: 0, y: 0, width: 402, height: 800),
-            collectionViewLayout: GalleryGridLayout.make()
+            collectionViewLayout: PhotoGridLayout.make(hasFooter: true)
         )
         let registration = UICollectionView.CellRegistration<UICollectionViewCell, Int> { _, _, _ in }
         let dataSource = UICollectionViewDiffableDataSource<Int, Int>(

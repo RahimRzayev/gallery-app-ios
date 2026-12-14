@@ -15,7 +15,7 @@ final class GalleryViewController: UIViewController {
 
     private(set) lazy var collectionView = UICollectionView(
         frame: .zero,
-        collectionViewLayout: GalleryGridLayout.make()
+        collectionViewLayout: PhotoGridLayout.make(hasFooter: true)
     )
     private lazy var dataSource = makeDataSource()
     private let refreshControl = UIRefreshControl()

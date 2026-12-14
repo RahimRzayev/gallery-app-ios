@@ -47,13 +47,14 @@ final class DiskImageStoreTests {
         #expect(await sut.data(for: second) == nil)
     }
 
-    @Test("a file that was never stored cannot be kept, until its bytes are handed over")
-    func keepsBytesHandedOver() async {
+    @Test("a file that was never stored cannot be kept; once stored it can, and keeping it twice is fine")
+    func keepsOnlyWhatWasStored() async {
         let sut = makeSUT(byteLimit: 100)
         #expect(await sut.keep(first) == false)
 
-        await sut.keep(Data(count: 7), for: first)
+        await sut.store(Data(count: 7), for: first)
 
+        #expect(await sut.keep(first))
         #expect(await sut.keep(first))
         #expect(await sut.data(for: first) == Data(count: 7))
     }
@@ -62,7 +63,8 @@ final class DiskImageStoreTests {
     func releasesKeptFilesNotListed() async {
         let sut = makeSUT(byteLimit: 100)
         for url in [first, second, third] {
-            await sut.keep(Data(count: 5), for: url)
+            await sut.store(Data(count: 5), for: url)
+            #expect(await sut.keep(url))
         }
 
         await sut.releaseKept(except: [second])

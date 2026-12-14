@@ -9,6 +9,8 @@ actor CachedImageLoader: ImageLoader, ImageKeeping {
     private var loadsInProgress: [URL: Load] = [:]
     /// The run of `keepOnly` asked for last. Each run waits for the one before it.
     private var lastKeeping: Task<Void, Never>?
+    /// The images to keep, as last asked for.
+    private var urlsToKeep: Set<URL> = []
 
     /// One shared load and the number of callers still waiting for it.
     private struct Load {
@@ -54,6 +56,7 @@ actor CachedImageLoader: ImageLoader, ImageKeeping {
         let previous = lastKeeping
         let keeping = Task {
             await previous?.value
+            urlsToKeep = Set(urls)
             await diskStore.releaseKept(except: urls)
             for url in urls {
                 await keep(url)
@@ -63,19 +66,16 @@ actor CachedImageLoader: ImageLoader, ImageKeeping {
         await keeping.value
     }
 
-    /// Keeps the image for `url`, downloading it when it is not on disk.
+    /// Keeps the image for `url`, loading it when it is not on disk.
     private func keep(_ url: URL) async {
         if await diskStore.keep(url) {
             return
         }
-        // Checked like any other download: an error page must not be kept as if it were the image.
-        guard
-            let (data, response) = try? await httpClient.translatedData(for: URLRequest(url: url)),
-            (200..<300).contains(response.statusCode),
-            UIImage(data: data) != nil
-        else { return }
-
-        await diskStore.keep(data, for: url)
+        // Loaded like an image for a screen. A download that is already running is waited for
+        // instead of started a second time, and an error page fails the load, so it is never kept.
+        _ = try? await joinLoad(for: url).task.value
+        // Moves the file a load has put in the cache. A load that downloaded it has done so already.
+        _ = await diskStore.keep(url)
     }
 
     /// Returns the load in progress for `url` with this caller counted in, or starts one.
@@ -134,6 +134,10 @@ actor CachedImageLoader: ImageLoader, ImageKeeping {
             throw NetworkError.decodingFailed
         }
         await diskStore.store(data, for: url)
+        // An image to keep that could not be downloaded when it was asked for is kept now.
+        if urlsToKeep.contains(url) {
+            _ = await diskStore.keep(url)
+        }
         return image
     }
 

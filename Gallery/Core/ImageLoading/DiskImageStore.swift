@@ -93,12 +93,6 @@ actor DiskImageStore {
         return (try? fileManager.moveItem(at: fileURL(for: url), to: kept)) != nil
     }
 
-    /// Keeps `data` as the file for `url`. Best effort, like `store`.
-    func keep(_ data: Data, for url: URL) {
-        createKeptDirectory()
-        try? data.write(to: keptFileURL(for: url), options: .atomic)
-    }
-
     /// Hands every kept file that does not belong to one of `urls` back to the cache.
     ///
     /// Back to the cache and not deleted: a photo un-hearted by mistake can be hearted again offline.

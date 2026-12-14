@@ -58,6 +58,37 @@ final class CachedImageLoaderTests {
         #expect(image.size == CGSize(width: 8, height: 6))
     }
 
+    @Test("keeping an image that is being downloaded waits for that download", .timeLimit(.minutes(1)))
+    func keepingJoinsARunningDownload() async throws {
+        let client = HTTPClientStub(body: TestImage.pngData(width: 8, height: 6), holdsResponses: true)
+        let sut = makeSUT(client)
+        let load = Task { [url] in try await sut.image(for: url) }
+        await client.waitForRequests(1)
+
+        let keeping = Task { [url] in await sut.keepOnly([url]) }
+        await letStartedTasksRun()
+        await client.release()
+        _ = try await load.value
+        await keeping.value
+
+        #expect(await client.requests.count == 1)
+        purgeCache()
+        #expect(try await makeSUT(offline).image(for: url).size == CGSize(width: 8, height: 6))
+    }
+
+    @Test("an image that could not be downloaded for keeping is kept when a screen loads it later")
+    func keepsAWantedImageLoadedLater() async throws {
+        let client = HTTPClientStub(error: URLError(.notConnectedToInternet))
+        let sut = makeSUT(client)
+        await sut.keepOnly([url])
+
+        await client.respond(body: TestImage.pngData(width: 8, height: 6))
+        _ = try await sut.image(for: url)
+        purgeCache()
+
+        #expect(try await makeSUT(offline).image(for: url).size == CGSize(width: 8, height: 6))
+    }
+
     @Test("an image that could not be downloaded for keeping is tried again the next time")
     func keepingTriesAgainLater() async throws {
         await makeSUT(offline).keepOnly([url])

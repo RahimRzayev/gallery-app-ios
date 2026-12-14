@@ -4,7 +4,8 @@ import UIKit
 /// One page of the detail screen: a photo, what is known about it, and its heart.
 final class PhotoDetailViewController: UIViewController {
     private enum Layout {
-        /// Height kept free under the picture, so the title and the heart show without scrolling.
+        /// Height kept free under the picture, so the texts start on the first screen and it is
+        /// plain that the page goes on. At the usual text sizes the title and the heart fit in it.
         static let roomForTexts: CGFloat = 76
         static let imageToTexts: CGFloat = 16
         static let titleToSubtitle: CGFloat = 2
@@ -115,6 +116,7 @@ final class PhotoDetailViewController: UIViewController {
         let header = makeHeader(titles: titles)
         let texts = UIStackView(arrangedSubviews: [header, descriptionLabel])
         texts.axis = .vertical
+        texts.alignment = .leading
         texts.spacing = Layout.headerToDescription
 
         // Every page starts below the navigation bar. Left to itself, the scroll view would do that
@@ -132,19 +134,33 @@ final class PhotoDetailViewController: UIViewController {
             constrained.translatesAutoresizingMaskIntoConstraints = false
         }
 
-        // The picture is as wide as the page unless that would push the texts off the screen.
-        // Then it keeps its proportions and sits in the middle, narrower.
-        let fillsWidth = imageView.widthAnchor.constraint(equalTo: contentView.widthAnchor)
-        fillsWidth.priority = .defaultHigh
         let readable = view.readableContentGuide
 
-        NSLayoutConstraint.activate([
+        NSLayoutConstraint.activate(pictureConstraints() + [
             contentView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
             contentView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
             contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
             contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
 
+            // The texts end at the readable margin. Their container runs on to the edge of the page:
+            // the heart's touch target reaches past that margin, and a view takes no taps outside its parent.
+            texts.topAnchor.constraint(equalTo: imageView.bottomAnchor, constant: Layout.imageToTexts),
+            texts.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
+            texts.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            texts.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Layout.bottom),
+            favouriteButton.heartTrailingAnchor.constraint(equalTo: readable.trailingAnchor),
+            descriptionLabel.trailingAnchor.constraint(equalTo: readable.trailingAnchor)
+        ])
+    }
+
+    /// The picture is as wide as the page unless that would push the texts off the screen.
+    /// Then it keeps its proportions and sits in the middle, narrower.
+    private func pictureConstraints() -> [NSLayoutConstraint] {
+        let fillsWidth = imageView.widthAnchor.constraint(equalTo: contentView.widthAnchor)
+        fillsWidth.priority = .defaultHigh
+
+        return [
             imageView.topAnchor.constraint(equalTo: contentView.topAnchor),
             imageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
             imageView.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor),
@@ -161,13 +177,8 @@ final class PhotoDetailViewController: UIViewController {
             imageFailureView.centerXAnchor.constraint(equalTo: imageView.centerXAnchor),
             imageFailureView.centerYAnchor.constraint(equalTo: imageView.centerYAnchor),
             imageFailureView.leadingAnchor.constraint(greaterThanOrEqualTo: imageView.leadingAnchor, constant: 16),
-            retryButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-
-            texts.topAnchor.constraint(equalTo: imageView.bottomAnchor, constant: Layout.imageToTexts),
-            texts.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
-            texts.trailingAnchor.constraint(equalTo: readable.trailingAnchor),
-            texts.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Layout.bottom)
-        ])
+            retryButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        ]
     }
 
     /// The title and the author on the leading side, the heart on the trailing side, centred on them.
@@ -177,9 +188,6 @@ final class PhotoDetailViewController: UIViewController {
         header.addSubview(favouriteButton)
         titles.translatesAutoresizingMaskIntoConstraints = false
         favouriteButton.translatesAutoresizingMaskIntoConstraints = false
-        // The heart keeps its size; long titles wrap instead of squeezing it.
-        favouriteButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        favouriteButton.setContentHuggingPriority(.required, for: .horizontal)
 
         // The header is as tall as the taller of the two and both sit on its middle line.
         let hugsTitles = header.heightAnchor.constraint(equalTo: titles.heightAnchor)
@@ -191,8 +199,7 @@ final class PhotoDetailViewController: UIViewController {
             titles.topAnchor.constraint(greaterThanOrEqualTo: header.topAnchor),
             titles.trailingAnchor.constraint(equalTo: favouriteButton.leadingAnchor),
 
-            // The heart's own edge sits on the margin; its touch target reaches past it.
-            favouriteButton.heartTrailingAnchor.constraint(equalTo: header.trailingAnchor),
+            favouriteButton.trailingAnchor.constraint(equalTo: header.trailingAnchor),
             favouriteButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),
             favouriteButton.topAnchor.constraint(greaterThanOrEqualTo: header.topAnchor),
             hugsTitles

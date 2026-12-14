@@ -20,7 +20,15 @@ final class FavouriteButton: UIButton {
     /// that wants the heart on its margin lines up this edge, not the button's.
     var heartTrailingAnchor: NSLayoutXAxisAnchor { heartView.trailingAnchor }
 
+    private static let minimumTarget: CGFloat = 44
+
     private let heartView = UIImageView()
+
+    /// The size comes from the constraints above alone. A plain button reports a size of its own
+    /// that has nothing to do with the heart.
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -30,16 +38,29 @@ final class FavouriteButton: UIButton {
         heartView.image = Self.heart(isFilled: false)
         heartView.tintColor = .systemPink
         heartView.translatesAutoresizingMaskIntoConstraints = false
+        // The heart is exactly as large as its symbol, so its edges can be lined up with other things.
+        for axis in [NSLayoutConstraint.Axis.horizontal, .vertical] {
+            heartView.setContentHuggingPriority(.required, for: axis)
+            heartView.setContentCompressionResistancePriority(.required, for: axis)
+        }
         addSubview(heartView)
+
+        // The button is the smallest touch target the platform guidelines allow, and grows only when
+        // a large text size makes the heart larger than that.
+        let prefersMinimumWidth = widthAnchor.constraint(equalToConstant: Self.minimumTarget)
+        let prefersMinimumHeight = heightAnchor.constraint(equalToConstant: Self.minimumTarget)
+        prefersMinimumWidth.priority = .defaultHigh
+        prefersMinimumHeight.priority = .defaultHigh
 
         NSLayoutConstraint.activate([
             heartView.centerXAnchor.constraint(equalTo: centerXAnchor),
             heartView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            // The smallest touch target the platform guidelines allow, growing with the heart.
-            widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            widthAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumTarget),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumTarget),
             widthAnchor.constraint(greaterThanOrEqualTo: heartView.widthAnchor),
-            heightAnchor.constraint(greaterThanOrEqualTo: heartView.heightAnchor)
+            heightAnchor.constraint(greaterThanOrEqualTo: heartView.heightAnchor),
+            prefersMinimumWidth,
+            prefersMinimumHeight
         ])
 
         accessibilityLabel = String(localized: "Favourite")

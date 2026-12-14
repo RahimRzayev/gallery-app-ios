@@ -53,6 +53,30 @@ struct PhotoDetailViewControllerTests {
         #expect(sut.titleLabel.accessibilityTraits.contains(.header))
     }
 
+    @Test("the whole touch target of the heart takes taps, also the part beyond the text margin")
+    func heartTakesTapsEverywhere() {
+        let sut = makeSUT(photo)
+        // Outside a window a screen has no margins. These are the ones an iPhone gives it.
+        sut.viewRespectsSystemMinimumLayoutMargins = false
+        sut.view.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        sut.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        sut.view.layoutIfNeeded()
+
+        let target = sut.favouriteButton.convert(sut.favouriteButton.bounds, to: sut.view).insetBy(dx: 1, dy: 1)
+        let corners = [
+            CGPoint(x: target.minX, y: target.minY),
+            CGPoint(x: target.maxX, y: target.minY),
+            CGPoint(x: target.minX, y: target.maxY),
+            CGPoint(x: target.maxX, y: target.maxY)
+        ]
+
+        #expect(target.width >= 42 && target.height >= 42)
+        #expect(target.maxX > 393 - 16, "the target reaches past the margin the heart itself sits on")
+        for corner in corners {
+            #expect(sut.view.hitTest(corner, with: nil) === sut.favouriteButton, "no tap at \(corner)")
+        }
+    }
+
     @Test("a photo without a title or a description leaves their places out")
     func hidesMissingTexts() {
         let sample = Photo.sample(id: "1")

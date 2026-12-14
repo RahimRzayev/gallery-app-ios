@@ -21,7 +21,7 @@ final class FavouritesCoordinator: TabCoordinator {
         viewController.onSelectPhoto = { [weak self, weak viewController] id in
             guard let self, let viewController else { return }
 
-            showDetail(ofPhotoWithID: id, in: viewModel, openedFrom: viewController)
+            showDetail(ofPhotoWithID: id, among: viewModel.photos, openedFrom: viewController)
         }
 
         navigationController.tabBarItem = UITabBarItem(
@@ -36,7 +36,7 @@ final class FavouritesCoordinator: TabCoordinator {
     /// Opens the detail screen on one favourite, ready to be swiped through the others.
     private func showDetail(
         ofPhotoWithID id: Photo.ID,
-        in list: any PhotoListSource,
+        among photos: [Photo],
         openedFrom favourites: FavouritesViewController
     ) {
         // A second tap can land before the first push has moved the grid away.
@@ -46,7 +46,7 @@ final class FavouritesCoordinator: TabCoordinator {
         // the pages do not, so a photo un-hearted on its own page stays there until the person leaves.
         let pager = PhotoDetailScreen.make(
             showing: id,
-            in: PhotoListSnapshot(photos: list.photos),
+            in: PhotoListSnapshot(photos: photos),
             imageLoader: imageLoader,
             favouritesStore: favouritesStore
         )

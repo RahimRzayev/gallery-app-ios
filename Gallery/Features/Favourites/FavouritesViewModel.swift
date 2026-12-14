@@ -4,15 +4,13 @@ import Combine
 ///
 /// It keeps no list of its own: a heart tapped on any screen reaches this one through the store.
 @MainActor
-final class FavouritesViewModel: FavouritesViewModeling, PhotoListSource {
+final class FavouritesViewModel: FavouritesViewModeling {
     @Published private(set) var state = FavouritesViewState.loading
 
     var statePublisher: AnyPublisher<FavouritesViewState, Never> { $state.eraseToAnyPublisher() }
 
+    /// The favourites on screen now.
     var photos: [Photo] { state.photos }
-    var photosPublisher: AnyPublisher<[Photo], Never> {
-        $state.map(\.photos).removeDuplicates().eraseToAnyPublisher()
-    }
 
     private let favourites: any FavouritesListing
 

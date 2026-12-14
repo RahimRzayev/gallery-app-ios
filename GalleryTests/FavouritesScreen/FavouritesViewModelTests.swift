@@ -72,17 +72,14 @@ struct FavouritesViewModelTests {
         #expect(try await repository.allFavourites().map(\.id) == ["1", "3"])
     }
 
-    @Test("the favourites can be paged through as a list, and the list follows changes")
+    @Test("the favourites on screen can be asked for as a list")
     func offersFavouritesAsAList() async {
         let (sut, store) = makeSUT(InMemoryFavouritesRepository(photos: stored))
-        var lists: [[Photo]] = []
-        let subscription = sut.photosPublisher.sink { lists.append($0) }
+        #expect(sut.photos.isEmpty)
 
         await store.load()
         await sut.remove(id: "1")
 
         #expect(sut.photos == Array(stored.dropFirst()))
-        #expect(lists == [[], stored, Array(stored.dropFirst())])
-        subscription.cancel()
     }
 }

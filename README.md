@@ -12,8 +12,12 @@ Author: [Rahim Rzayev](https://github.com/RahimRzayev)
   - Loads 30 photos per page; the next page is requested ten photos before the end of the list
   - Pull to refresh
   - Loading, empty and error states, each error with its own explanation and a way to retry
-- Photo detail with title, description and swipe between photos — _coming_
-- Favourites stored locally with CoreData — _coming_
+- Photo detail: the picture with its title, author and description
+  - Swipe sideways through the photos of the grid; more photos load as the end of the list comes near
+  - The picture the grid showed appears at once and is replaced by a sharper one when it has loaded
+  - A heart marks the photo as a favourite. Favourites are stored on the device with Core Data and survive a restart
+- Favourites list — _coming_
+- Dynamic Type, VoiceOver labels, light and dark appearance, iPhone and iPad in both orientations
 
 ## Requirements
 
@@ -56,7 +60,7 @@ xcodegen generate
 
 MVVM + Coordinator, built with programmatic UIKit.
 
-- **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one coordinator per tab.
+- **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one coordinator per tab. `GalleryCoordinator` opens the detail screen when the grid reports a tapped photo.
 - **ViewModels** hold screen state and logic and know nothing about UIKit views.
   - `GalleryViewModel` publishes one `GalleryViewState` value (content + end-of-list state) through Combine; the view controller draws whatever that value says.
   - The view controller knows it only as the `GalleryViewModeling` protocol.
@@ -64,6 +68,17 @@ MVVM + Coordinator, built with programmatic UIKit.
   - It drops photos the feed repeats on a later page (a diffable data source crashes on duplicate ids), skips a page made only of repeats, and ignores a page that arrives after a refresh replaced the list. After three pages of repeats in a row it treats the feed as finished, so a feed that only repeats itself cannot use up the request quota.
   - When two loads of the first page overlap, the one started last decides what is shown.
   - A load whose task was cancelled is never shown as an error; the screen goes back to what it showed before.
+- **The detail screen** is a `UIPageViewController` with one page per photo.
+  - `PhotoPagerViewModel` pages through a `PhotoListSource`: a protocol with the current photos and a publisher of them. The gallery's view model conforms to it, so the pager never learns where the photos come from.
+  - It finds photos by id, never by a remembered position, because the list grows while it is paged through.
+  - The page controller remembers which pages are next to the current one, including "none" at the end of the list. When the list grows, the pager makes it ask again; otherwise photos that arrive later could not be swiped to.
+  - Showing a photo near the end asks the grid for its next page. The grid owns that load, so it still arrives when the detail screen has been closed.
+  - Each page has its own `PhotoDetailViewModel` (texts, picture addresses, whether the photo is a favourite).
+- **Favourites** are shared through `FavouritesStore`, one object for the whole app, known to the screens as the `FavouritesStoring` protocol.
+  - It publishes the set of favourite ids with Combine. A heart tapped on one screen shows on every other screen.
+  - A tap shows at once and is saved afterwards. If the save fails, the heart goes back and an alert explains.
+  - The store runs its own saves, one after the other in the order of the taps. Two quick taps cannot reach storage in the wrong order, and a heart tapped just before leaving a screen is still saved.
+  - The alert is shown by `AppCoordinator`, not by the screen with the heart: the save can fail after that screen has gone.
 - **Views** are a `UICollectionView` with a compositional layout and a diffable data source keyed by photo id. The column count comes from the available width, not from the device type.
 - **Dependencies** are created once in `AppDependencies` and passed down through the coordinators' initialisers.
 - **Services** sit behind protocols, so each one can be replaced in tests.

@@ -17,6 +17,8 @@ final class FavouritesStore: FavouritesStoring {
     private let repository: any FavouritesRepository
     /// What storage is known to hold.
     private var storedIDs: Set<Photo.ID> = []
+    /// False until storage has been read once without an error.
+    private var hasReadStorage = false
     private var lastOperation: Task<Void, Never>?
     private var unfinishedOperations = 0
 
@@ -26,8 +28,7 @@ final class FavouritesStore: FavouritesStoring {
 
     func load() async {
         await run { [self] in
-            // A database that cannot be read leaves the set empty. The next change reports the failure.
-            storedIDs = (try? await repository.favouriteIDs()) ?? storedIDs
+            await readStorage()
         }
     }
 
@@ -36,6 +37,12 @@ final class FavouritesStore: FavouritesStoring {
         favouriteIDs.formSymmetricDifference([photo.id])
 
         await run { [self] in
+            // A read that failed at launch is tried again before the change is saved. Otherwise the
+            // favourites from earlier would show as empty hearts until the next launch.
+            if !hasReadStorage {
+                await readStorage()
+            }
+
             do {
                 if makesFavourite {
                     try await repository.add(photo)
@@ -48,6 +55,14 @@ final class FavouritesStore: FavouritesStoring {
                 failureSubject.send(.favouriteNotSaved)
             }
         }
+    }
+
+    /// A database that cannot be read leaves the set as it is. The next change reports the failure.
+    private func readStorage() async {
+        guard let ids = try? await repository.favouriteIDs() else { return }
+
+        storedIDs = ids
+        hasReadStorage = true
     }
 
     /// Runs `operation` after every operation asked for before it, and returns when it is done.

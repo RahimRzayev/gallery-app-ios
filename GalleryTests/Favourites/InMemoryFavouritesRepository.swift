@@ -13,6 +13,11 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     private(set) var calls: [Call] = []
 
+    /// The calls that change what is stored, in the order they arrived.
+    var changes: [Call] {
+        calls.filter { $0 != .allFavourites && $0 != .favouriteIDs }
+    }
+
     private var photos: [Photo]
     private var error: (any Error)?
     private var isHolding = false

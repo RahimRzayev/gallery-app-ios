@@ -60,20 +60,21 @@ struct FavouritesStoreTests {
     func quickTogglesStayInOrder() async throws {
         let repository = InMemoryFavouritesRepository()
         let sut = FavouritesStore(repository: repository)
+        await sut.load()
         await repository.hold()
 
         let first = Task { await sut.toggle(photo) }
-        await repository.waitForCalls()
+        await repository.waitForCalls(2)
         let second = Task { await sut.toggle(photo) }
         await letStartedTasksRun()
-        #expect(await repository.calls == [.add("1")], "the second change waits for the first")
+        #expect(await repository.changes == [.add("1")], "the second change waits for the first")
 
         await repository.release()
         await first.value
         await second.value
 
         #expect(sut.favouriteIDs.isEmpty)
-        #expect(await repository.calls == [.add("1"), .remove("1")])
+        #expect(await repository.changes == [.add("1"), .remove("1")])
         #expect(try await repository.favouriteIDs().isEmpty)
     }
 
@@ -125,6 +126,19 @@ struct FavouritesStoreTests {
         await second.value
 
         #expect(sut.favouriteIDs.isEmpty)
+    }
+
+    @Test("favourites that could not be read at launch are read again before the next change")
+    func readsAgainAfterAFailedLoad() async {
+        let repository = InMemoryFavouritesRepository(photos: [photo])
+        let sut = FavouritesStore(repository: repository)
+        await repository.fail(with: StorageFailure())
+        await sut.load()
+        await repository.fail(with: nil)
+
+        await sut.toggle(Photo.sample(id: "2"))
+
+        #expect(sut.favouriteIDs == ["1", "2"])
     }
 
     @Test("every change of the favourites is published, starting with the current ones")

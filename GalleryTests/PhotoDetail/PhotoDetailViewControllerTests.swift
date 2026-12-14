@@ -103,11 +103,12 @@ struct PhotoDetailViewControllerTests {
         await repository.waitForCalls()
 
         sut = nil
-        #expect(page == nil, "the page is gone while its save is still on the way")
+        // The wait fails the test by its time limit if something still holds on to the page.
+        await waitUntil { page == nil }
         await repository.release()
         await letStartedTasksRun()
 
-        #expect(await repository.calls == [.add("1")])
+        #expect(await repository.changes == [.add("1")])
         #expect(try await repository.favouriteIDs() == ["1"])
     }
 

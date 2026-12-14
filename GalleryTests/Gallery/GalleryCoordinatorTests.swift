@@ -74,6 +74,21 @@ struct GalleryCoordinatorTests {
         await waitUntil { photoCount(in: gallery) == 60 }
     }
 
+    @Test("reaching the last photo in detail tries a page again that failed to load", .timeLimit(.minutes(1)))
+    func lastPhotoRetriesAFailedPage() async throws {
+        let gallery = try await loadedGallery()
+        await service.fail(with: NetworkError.offline)
+        _ = try openDetail(ofPhoto: "29", from: gallery)
+        await service.waitForRequest(page: 2)
+        await letStartedTasksRun()
+        navigationController?.popViewController(animated: false)
+        await service.fail(with: nil)
+
+        _ = try openDetail(ofPhoto: "30", from: gallery)
+
+        await waitUntil { photoCount(in: gallery) == 60 }
+    }
+
     @Test("a page asked for from the detail screen still arrives when that screen has gone", .timeLimit(.minutes(1)))
     func loadOutlivesTheDetailScreen() async throws {
         let gallery = try await loadedGallery()
@@ -82,8 +97,8 @@ struct GalleryCoordinatorTests {
         await service.waitForRequest(page: 2)
 
         navigationController?.popViewController(animated: false)
-        await letStartedTasksRun()
-        #expect(pager == nil, "the detail screen is gone while the page is still on its way")
+        // The wait fails the test by its time limit if something still holds on to the detail screen.
+        await waitUntil { pager == nil }
         await service.release(page: 2)
 
         await waitUntil { photoCount(in: gallery) == 60 }

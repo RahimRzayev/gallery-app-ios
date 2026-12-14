@@ -47,8 +47,13 @@ final class GalleryCoordinator: TabCoordinator {
         let pagerViewModel = PhotoPagerViewModel(source: list, startID: id)
         // The grid loads its own list, also for photos reached by swiping here. A page asked for
         // this way belongs to the grid, so it still arrives when the detail screen has gone.
-        pagerViewModel.onDisplayPhoto = { [weak gallery] index in
+        pagerViewModel.onDisplayPhoto = { [weak gallery, weak list] index in
             gallery?.loadNextPageIfNeeded(displayedIndex: index)
+            // The detail screen has nowhere to say that a page failed to load.
+            // Arriving at the last photo tries that page once more instead.
+            if let list, index == list.photos.count - 1 {
+                gallery?.retryNextPage()
+            }
         }
         let pager = PhotoPagerViewController(viewModel: pagerViewModel) { [imageLoader, favouritesStore] photo in
             PhotoDetailViewController(

@@ -204,7 +204,9 @@ final class GalleryViewController: UIViewController {
         }
     }
 
-    private func retryNextPage() {
+    /// Loads the next page again if its last load failed. Also called from the detail screen,
+    /// which has no footer to show the failure in.
+    func retryNextPage() {
         startLoad { await $0.retryNextPage() }
     }
 

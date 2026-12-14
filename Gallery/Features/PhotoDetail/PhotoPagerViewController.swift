@@ -17,8 +17,9 @@ final class PhotoPagerViewController: UIViewController {
         options: [.interPageSpacing: 16]
     )
     private var subscriptions: Set<AnyCancellable> = []
-    /// Swipes that have started and not come to rest yet.
-    private var runningSwipes = 0
+    /// True from the start of a swipe until it has come to rest. A flag and not a count: if the page
+    /// controller ever leaves out one "finished" call, the next swipe puts the flag right again.
+    private var isSwiping = false
     private var neighboursAreOutdated = false
 
     /// - Parameter makePage: Builds the page of one photo. The coordinator decides what a page is made of.
@@ -72,7 +73,7 @@ final class PhotoPagerViewController: UIViewController {
     /// It remembers the answers it got, including "nothing after this one" at the end of the list.
     /// Without this, photos that arrive later could never be swiped to.
     private func refreshNeighbours() {
-        guard runningSwipes == 0 else {
+        guard !isSwiping else {
             // Replacing the pages under a moving finger would cut the swipe short.
             neighboursAreOutdated = true
             return
@@ -109,7 +110,7 @@ extension PhotoPagerViewController: UIPageViewControllerDelegate {
         _ pageViewController: UIPageViewController,
         willTransitionTo pendingViewControllers: [UIViewController]
     ) {
-        runningSwipes += 1
+        isSwiping = true
     }
 
     func pageViewController(
@@ -118,7 +119,7 @@ extension PhotoPagerViewController: UIPageViewControllerDelegate {
         previousViewControllers: [UIViewController],
         transitionCompleted completed: Bool
     ) {
-        runningSwipes = max(0, runningSwipes - 1)
+        isSwiping = false
 
         if completed, let currentPage {
             viewModel.didShow(currentPage.photo)

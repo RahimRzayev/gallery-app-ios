@@ -15,7 +15,10 @@ final class AppCoordinator: Coordinator {
     init(window: any RootWindow, dependencies: AppDependencies) {
         self.window = window
         self.dependencies = dependencies
-        favouritesStore = FavouritesStore(repository: dependencies.favouritesRepository)
+        favouritesStore = FavouritesStore(
+            repository: dependencies.favouritesRepository,
+            imageKeeper: dependencies.imageKeeper
+        )
     }
 
     func start() {

@@ -1,4 +1,5 @@
 import Combine
+import Foundation
 
 /// Keeps the favourites in memory, in step with storage.
 ///
@@ -26,6 +27,9 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
 
     private let failureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let repository: any FavouritesRepository
+    private let imageKeeper: (any ImageKeeping)?
+    /// The pictures the image keeper was last told to keep.
+    private var keptPictures: Set<URL>?
     /// What storage is known to hold, in its order.
     private var storedFavourites: [Photo] = []
     /// What the last attempt to read storage ended in.
@@ -33,8 +37,11 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
     private var lastOperation: Task<Void, Never>?
     private var unfinishedOperations = 0
 
-    init(repository: any FavouritesRepository) {
+    /// - Parameter imageKeeper: Keeps the pictures of the favourites on the device, so they can be
+    ///   looked at offline. Without one, the pictures are only as lasting as the image cache.
+    init(repository: any FavouritesRepository, imageKeeper: (any ImageKeeping)? = nil) {
         self.repository = repository
+        self.imageKeeper = imageKeeper
     }
 
     func load() async {
@@ -100,6 +107,23 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
         storageState = .available
     }
 
+    /// Tells the image keeper which pictures belong to favourites now: the grid's and the detail screen's.
+    ///
+    /// Follows what storage holds, not what is shown: a change that failed to save must not cost a
+    /// kept picture. And never on a guess: while storage cannot be read, nothing is given up.
+    private func keepPicturesOfStoredFavourites() {
+        guard let imageKeeper, storageState == .available else { return }
+
+        let pictures = storedFavourites.flatMap { [$0.imageURLs.small, $0.imageURLs.regular] }
+        guard Set(pictures) != keptPictures else { return }
+
+        keptPictures = Set(pictures)
+        // Downloading can take long and nobody waits for it. The keeper runs its calls in order.
+        Task(priority: .utility) {
+            await imageKeeper.keepOnly(pictures)
+        }
+    }
+
     /// Runs `operation` after every operation asked for before it, and returns when it is done.
     ///
     /// The task belongs to the store, not to the caller: cancelling the caller does not stop it.
@@ -118,6 +142,9 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
             }
             if availability != storageState {
                 availability = storageState
+            }
+            if unfinishedOperations == 0 {
+                keepPicturesOfStoredFavourites()
             }
         }
         lastOperation = task

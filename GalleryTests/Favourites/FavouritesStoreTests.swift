@@ -72,6 +72,38 @@ struct FavouritesStoreTests {
         #expect(sut.favourites == [photo])
     }
 
+    @Test("the pictures of the favourites in storage are kept, and the list is brought up to date after a change")
+    func keepsPicturesOfStoredFavourites() async {
+        let keeper = ImageKeeperSpy()
+        let sut = FavouritesStore(repository: InMemoryFavouritesRepository(photos: [photo]), imageKeeper: keeper)
+        let second = Photo.sample(id: "2")
+
+        await sut.load()
+        await keeper.waitForCalls(1)
+        await sut.toggle(second)
+        await keeper.waitForCalls(2)
+        await sut.toggle(photo)
+        await keeper.waitForCalls(3)
+
+        let picturesOfFirst: Set = [photo.imageURLs.small, photo.imageURLs.regular]
+        let picturesOfSecond: Set = [second.imageURLs.small, second.imageURLs.regular]
+        #expect(await keeper.keptSets == [picturesOfFirst, picturesOfFirst.union(picturesOfSecond), picturesOfSecond])
+    }
+
+    @Test("when storage cannot be read, no kept picture is given up")
+    func keepsEverythingWhileStorageIsUnreadable() async {
+        let keeper = ImageKeeperSpy()
+        let repository = InMemoryFavouritesRepository(photos: [photo])
+        let sut = FavouritesStore(repository: repository, imageKeeper: keeper)
+        await repository.fail(with: StorageFailure())
+
+        await sut.load()
+        await sut.toggle(Photo.sample(id: "2"))
+        await letStartedTasksRun()
+
+        #expect(await keeper.keptSets.isEmpty)
+    }
+
     @Test("toggling a photo that is not a favourite keeps it, on screen and in storage")
     func toggleAddsAFavourite() async throws {
         let repository = InMemoryFavouritesRepository()

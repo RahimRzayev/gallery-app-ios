@@ -78,8 +78,6 @@ final class CoreDataFavouritesRepository: FavouritesRepository, FavouriteCollect
         let context = try await context.value
         let createdAt = now()
         try await context.perform {
-            guard try context.fetch(PhotoCollectionEntity.request(id: id)).isEmpty else { return }
-
             let collection = try PhotoCollectionEntity.insert(into: context)
             collection.id = id
             collection.name = name

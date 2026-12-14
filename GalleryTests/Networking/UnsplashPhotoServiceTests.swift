@@ -205,18 +205,21 @@ struct UnsplashPhotoServiceTests {
     func searchReturnsPhotos() async throws {
         let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.searchResultsJSON))
 
-        let photos = try await sut.searchPhotos(matching: "truck", page: 1)
+        let page = try await sut.searchPhotos(matching: "truck", page: 1)
 
-        #expect(photos.map(\.id) == ["kbv8gQgGHqU", "LSv6FYVaHTg"])
-        #expect(photos.first?.title == "Truck driving on a country road")
-        #expect(photos.first?.author.username == "portraitsofmoderndairy")
+        #expect(page.photos.map(\.id) == ["kbv8gQgGHqU", "LSv6FYVaHTg"])
+        #expect(page.photos.first?.title == "Truck driving on a country road")
+        #expect(page.photos.first?.author.username == "portraitsofmoderndairy")
+        #expect(page.pageCount == 5003)
     }
 
     @Test("a search that matches nothing is an empty page, not an error")
     func searchReturnsNothing() async throws {
         let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.noSearchResultsJSON))
 
-        #expect(try await sut.searchPhotos(matching: "zzqxjvkwpl", page: 1).isEmpty)
+        let page = try await sut.searchPhotos(matching: "zzqxjvkwpl", page: 1)
+
+        #expect(page == PhotoSearchPage(photos: [], pageCount: 0))
     }
 
     @Test("searchPhotos asks the Search Photos endpoint for the words and the page, 30 photos at a time")

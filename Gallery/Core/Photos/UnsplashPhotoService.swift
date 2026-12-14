@@ -18,14 +18,14 @@ struct UnsplashPhotoService: PhotoService, PhotoSearchService {
         return photos.map { $0.toPhoto() }
     }
 
-    func searchPhotos(matching query: String, page: Int) async throws -> [Photo] {
+    func searchPhotos(matching query: String, page: Int) async throws -> PhotoSearchPage {
         let request = try makeRequest(
             path: "/search/photos",
             page: page,
             extraQueryItems: [URLQueryItem(name: "query", value: query)]
         )
         let answer: UnsplashSearchResultsDTO = try await send(request)
-        return answer.results.map { $0.toPhoto() }
+        return PhotoSearchPage(photos: answer.results.map { $0.toPhoto() }, pageCount: answer.totalPages)
     }
 
     /// Sends the request and reads the answer as `Answer`. Both endpoints share the checks and the errors.

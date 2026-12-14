@@ -82,7 +82,7 @@ struct MissingAccessKeyPhotoService: PhotoService, PhotoSearchService {
         throw NetworkError.unauthorized
     }
 
-    func searchPhotos(matching query: String, page: Int) async throws -> [Photo] {
+    func searchPhotos(matching query: String, page: Int) async throws -> PhotoSearchPage {
         throw NetworkError.unauthorized
     }
 }

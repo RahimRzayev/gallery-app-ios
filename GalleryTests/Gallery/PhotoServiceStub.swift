@@ -104,12 +104,14 @@ actor PhotoServiceStub: PhotoService, PhotoSearchService {
         return answer
     }
 
-    func searchPhotos(matching query: String, page: Int) async throws -> [Photo] {
+    func searchPhotos(matching query: String, page: Int) async throws -> PhotoSearchPage {
         searches.append(Search(query: query, page: page))
         if let error {
             throw error
         }
-        return searchResults[query]?[page] ?? []
+        // A search has as many pages as were listed for its words.
+        let pages = searchResults[query] ?? [:]
+        return PhotoSearchPage(photos: pages[page] ?? [], pageCount: pages.keys.max() ?? 0)
     }
 }
 

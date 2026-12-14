@@ -105,6 +105,31 @@ struct FavouritesStoreCollectionsTests {
         await removing.value
     }
 
+    @Test("a photo whose heart could not be saved is in no collection afterwards", .timeLimit(.minutes(1)))
+    func unsavedFavouriteIsInNoCollection() async throws {
+        let photo = try #require(Photo.samples(9...9).first)
+        await repository.fail(with: StorageFailure(), onlyOn: .add(photo.id))
+        await repository.hold()
+
+        // The heart shows at once, so the photo can be sorted before storage has refused it.
+        let hearting = Task { await sut.toggle(photo) }
+        await repository.waitForChanges(1)
+        let sorting = Task { await sut.addPhoto(id: photo.id, toCollection: nature.id) }
+        while sut.collections.first?.photoIDs.contains(photo.id) != true, !Task.isCancelled {
+            await Task.yield()
+        }
+        await repository.release()
+        await hearting.value
+        await sorting.value
+        #expect(sut.collections == [nature, people])
+
+        // Hearted again and saved this time, it comes back as a favourite and nothing more.
+        await repository.fail(with: nil)
+        await sut.toggle(photo)
+        #expect(sut.favouriteIDs.contains(photo.id))
+        #expect(sut.collections == [nature, people])
+    }
+
     @Test("a change that could not be saved is undone and reported")
     func undoesAFailedChange() async {
         var reported: [ErrorMessage] = []

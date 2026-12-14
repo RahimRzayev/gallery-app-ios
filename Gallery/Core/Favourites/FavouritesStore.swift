@@ -10,7 +10,7 @@ import Foundation
 final class FavouritesStore: FavouritesStoring, FavouritesListing, FavouriteCollectionsManaging {
     /// What the screens show: storage as last known, plus the changes still being saved. Newest first.
     @Published private(set) var favourites: [Photo] = []
-    /// The collections as the screens show them, the one created first first. Kept in step with
+    /// The collections as the screens show them, oldest first. Kept in step with
     /// storage the same way as `favourites`.
     @Published private(set) var collections: [PhotoCollection] = []
     /// Follows `storageState`, but only once nothing is being saved and the list is in step with storage.
@@ -116,10 +116,22 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing, FavouriteColl
     }
 
     func addPhoto(id: Photo.ID, toCollection collectionID: PhotoCollection.ID) async {
-        guard favouriteIDs.contains(id) else { return }
+        guard
+            favouriteIDs.contains(id),
+            let index = collections.firstIndex(where: { $0.id == collectionID })
+        else { return }
 
-        await change(collectionWithID: collectionID) { $0.photoIDs.insert(id) } inStorage: { [repository] in
+        collections[index].photoIDs.insert(id)
+        await save(orReport: .collectionNotSaved) { [self] in
             try await repository.addPhoto(id: id, toCollection: collectionID)
+            // Storage takes a photo only while it is a favourite there. Its heart may have been tapped
+            // a moment ago and failed to save: then storage did nothing, and neither does this.
+            guard
+                storedFavourites.contains(where: { $0.id == id }),
+                let index = storedCollections.firstIndex(where: { $0.id == collectionID })
+            else { return }
+
+            storedCollections[index].photoIDs.insert(id)
         }
     }
 
@@ -139,13 +151,13 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing, FavouriteColl
     private func change(
         collectionWithID id: PhotoCollection.ID,
         _ change: @escaping @MainActor (inout PhotoCollection) -> Void,
-        inStorage store: @escaping @Sendable () async throws -> Void
+        inStorage persist: @escaping @Sendable () async throws -> Void
     ) async {
         guard let index = collections.firstIndex(where: { $0.id == id }) else { return }
 
         change(&collections[index])
         await save(orReport: .collectionNotSaved) { [self] in
-            try await store()
+            try await persist()
             // Looked up again: the list may have changed while storage was busy.
             if let index = storedCollections.firstIndex(where: { $0.id == id }) {
                 change(&storedCollections[index])

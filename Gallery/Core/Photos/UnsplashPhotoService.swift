@@ -73,11 +73,13 @@ struct UnsplashPhotoService: PhotoService, PhotoSearchService {
         components.scheme = "https"
         components.host = "api.unsplash.com"
         components.path = path
-        // `URLComponents` escapes the values, so words with spaces or other signs are sent as typed.
+        // `URLComponents` escapes spaces, "&" and letters outside ASCII, so those arrive as typed.
         components.queryItems = extraQueryItems + [
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "per_page", value: String(Self.pageSize))
         ]
+        // It leaves "+" alone, and a server reads a bare "+" in a query as a space: "c++" would search for "c".
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
 
         guard let url = components.url else {
             throw NetworkError.transport(.badURL)

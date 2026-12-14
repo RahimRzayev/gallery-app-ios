@@ -240,6 +240,18 @@ struct UnsplashPhotoServiceTests {
         #expect(request.value(forHTTPHeaderField: "Accept-Version") == "v1")
     }
 
+    @Test("a plus sign in the words is sent as a plus sign, not as the space a server would read it as")
+    func searchKeepsAPlusSign() async throws {
+        let client = HTTPClientStub(body: PhotoFixtures.searchResultsJSON)
+        let sut = makeSUT(client)
+
+        _ = try await sut.searchPhotos(matching: "c++ book", page: 1)
+
+        // The address as it goes over the wire: reading it back through `URLComponents` would hide a bare "+".
+        let address = try #require(await client.requests.first?.url?.absoluteString)
+        #expect(address.contains("query=c%2B%2B%20book&"))
+    }
+
     @Test("a search over the hourly quota is reported as rate limiting, like the feed")
     func searchReportsRateLimit() async {
         let sut = makeSUT(HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "0"]))

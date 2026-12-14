@@ -28,8 +28,9 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
     private let failureSubject = PassthroughSubject<ErrorMessage, Never>()
     private let repository: any FavouritesRepository
     private let imageKeeper: (any ImageKeeping)?
-    /// The pictures the image keeper was last told to keep.
-    private var keptPictures: Set<URL>?
+    /// The newest list of pictures to keep that the image keeper has not been given yet.
+    private var picturesToKeep: [URL]?
+    private var isTellingImageKeeper = false
     /// What storage is known to hold, in its order.
     private var storedFavourites: [Photo] = []
     /// What the last attempt to read storage ended in.
@@ -114,13 +115,21 @@ final class FavouritesStore: FavouritesStoring, FavouritesListing {
     private func keepPicturesOfStoredFavourites() {
         guard let imageKeeper, storageState == .available else { return }
 
-        let pictures = storedFavourites.flatMap { [$0.imageURLs.small, $0.imageURLs.regular] }
-        guard Set(pictures) != keptPictures else { return }
+        // The whole list every time, also when it is the same as before: a picture that could not
+        // be downloaded last time gets another try.
+        picturesToKeep = storedFavourites.flatMap(\.imageURLs.shownOnScreens)
+        guard !isTellingImageKeeper else { return }
 
-        keptPictures = Set(pictures)
-        // Downloading can take long and nobody waits for it. The keeper runs its calls in order.
+        isTellingImageKeeper = true
+        // Downloading can take long and nobody waits for it.
         Task(priority: .utility) {
-            await imageKeeper.keepOnly(pictures)
+            // One list at a time, so an older list can never arrive after a newer one.
+            // A list that was overtaken while the keeper was busy is never sent.
+            while let pictures = picturesToKeep {
+                picturesToKeep = nil
+                await imageKeeper.keepOnly(pictures)
+            }
+            isTellingImageKeeper = false
         }
     }
 

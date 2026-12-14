@@ -31,6 +31,10 @@ extension Photo {
         let regular: URL
         /// Full resolution.
         let full: URL
+
+        /// The sizes a screen shows: the grid's and the detail screen's.
+        /// Whoever keeps pictures for offline use keeps these.
+        var shownOnScreens: [URL] { [small, regular] }
     }
 
     struct Author: Hashable, Sendable {

@@ -101,7 +101,7 @@ struct FavouritesStoreTests {
         subscription.cancel()
     }
 
-    @Test("the pictures of the favourites in storage are kept, and the list is brought up to date after a change")
+    @Test("the pictures of the stored favourites are kept, and again after each change", .timeLimit(.minutes(1)))
     func keepsPicturesOfStoredFavourites() async {
         let keeper = ImageKeeperSpy()
         let sut = FavouritesStore(repository: InMemoryFavouritesRepository(photos: [photo]), imageKeeper: keeper)
@@ -117,6 +117,42 @@ struct FavouritesStoreTests {
         let picturesOfFirst: Set = [photo.imageURLs.small, photo.imageURLs.regular]
         let picturesOfSecond: Set = [second.imageURLs.small, second.imageURLs.regular]
         #expect(await keeper.keptSets == [picturesOfFirst, picturesOfFirst.union(picturesOfSecond), picturesOfSecond])
+    }
+
+    @Test("the keeper is told one list at a time, in the order of the changes", .timeLimit(.minutes(1)))
+    func tellsTheKeeperInOrder() async {
+        let keeper = ImageKeeperSpy()
+        let sut = FavouritesStore(repository: InMemoryFavouritesRepository(), imageKeeper: keeper)
+        await keeper.hold()
+        await sut.load()
+        await keeper.waitForCalls(1)
+
+        await sut.toggle(photo)
+        await letStartedTasksRun()
+        #expect(await keeper.keptSets.count == 1, "the second list waits for the first to be dealt with")
+
+        await keeper.release()
+        await keeper.waitForCalls(2)
+        #expect(await keeper.keptSets == [[], [photo.imageURLs.small, photo.imageURLs.regular]])
+    }
+
+    @Test(
+        "the list is sent again after every change, so a picture that could not be fetched gets another try",
+        .timeLimit(.minutes(1))
+    )
+    func tellsTheKeeperAgainAfterEveryChange() async {
+        let keeper = ImageKeeperSpy()
+        let repository = InMemoryFavouritesRepository(photos: [photo])
+        let sut = FavouritesStore(repository: repository, imageKeeper: keeper)
+        await sut.load()
+        await keeper.waitForCalls(1)
+        await repository.fail(with: StorageFailure())
+
+        await sut.toggle(Photo.sample(id: "2"))
+        await keeper.waitForCalls(2)
+
+        let pictures: Set = [photo.imageURLs.small, photo.imageURLs.regular]
+        #expect(await keeper.keptSets == [pictures, pictures], "the change failed, so the list is the same")
     }
 
     @Test("when storage cannot be read, no kept picture is given up")

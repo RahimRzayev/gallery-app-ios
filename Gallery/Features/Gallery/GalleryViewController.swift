@@ -194,12 +194,6 @@ final class GalleryViewController: UIViewController {
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadFirstPage() }
     }
 
-    private func showAlert(for message: ErrorMessage) {
-        guard presentedViewController == nil else { return }
-
-        present(UIAlertController(message: message), animated: true)
-    }
-
     // MARK: - User actions
 
     /// Loads the next page when the photo at `displayedIndex` is near the end of the list.

@@ -60,6 +60,13 @@ extension ErrorMessage {
         }
     }
 
+    /// A photo could not be added to the favourites or removed from them.
+    static let favouriteNotSaved = ErrorMessage(
+        title: String(localized: "Couldn't update favourites"),
+        detail: String(localized: "The change was not saved. Try again in a moment."),
+        symbolName: "heart.slash"
+    )
+
     private static let general = ErrorMessage(
         title: String(localized: "Something went wrong"),
         detail: String(localized: "Try again in a moment."),

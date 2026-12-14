@@ -7,6 +7,9 @@ final class GalleryViewController: UIViewController {
         case photos
     }
 
+    /// Called with the id of a photo the person tapped. Where that leads is the coordinator's decision.
+    var onSelectPhoto: ((Photo.ID) -> Void)?
+
     private let viewModel: any GalleryViewModeling
     private let imageLoader: any ImageLoader
 
@@ -177,12 +180,18 @@ final class GalleryViewController: UIViewController {
     private func showAlert(for message: ErrorMessage) {
         guard presentedViewController == nil else { return }
 
-        let alert = UIAlertController(title: message.title, message: message.detail, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
+        present(UIAlertController(message: message), animated: true)
     }
 
     // MARK: - User actions
+
+    /// Loads the next page when the photo at `displayedIndex` is near the end of the list.
+    ///
+    /// Also called for photos shown on the detail screen: this screen owns every load of its list,
+    /// so a page asked for from there still arrives when the detail screen has gone.
+    func loadNextPageIfNeeded(displayedIndex: Int) {
+        startLoad { await $0.loadNextPageIfNeeded(displayedIndex: displayedIndex) }
+    }
 
     private func loadFirstPage() {
         startLoad { await $0.loadFirstPage() }
@@ -195,7 +204,9 @@ final class GalleryViewController: UIViewController {
         }
     }
 
-    private func retryNextPage() {
+    /// Loads the next page again if its last load failed. Also called from the detail screen,
+    /// which has no footer to show the failure in.
+    func retryNextPage() {
         startLoad { await $0.retryNextPage() }
     }
 
@@ -215,6 +226,12 @@ extension GalleryViewController: UICollectionViewDelegate {
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        startLoad { await $0.loadNextPageIfNeeded(displayedIndex: indexPath.item) }
+        loadNextPageIfNeeded(displayedIndex: indexPath.item)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        guard let id = dataSource.itemIdentifier(for: indexPath) else { return }
+
+        onSelectPhoto?(id)
     }
 }

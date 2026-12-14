@@ -13,8 +13,11 @@ final class PhotoPagerViewController: UIViewController {
 
     private let pageViewController: UIPageViewController
     private var subscriptions: Set<AnyCancellable> = []
-    /// True from the start of a swipe until it has come to rest. A flag and not a count: if the page
-    /// controller ever leaves out one "finished" call, the next swipe puts the flag right again.
+    /// True from the start of a swipe until a swipe has come to rest.
+    ///
+    /// A flag and not a count: if the page controller ever leaves out one "finished" call, a count
+    /// stays wrong for good, and a flag is put right by the next swipe. The price is that a swipe begun
+    /// before the last one ended is no longer covered once that last one reports its end.
     private var isSwiping = false
     private var neighboursAreOutdated = false
 

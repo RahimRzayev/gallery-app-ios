@@ -92,6 +92,50 @@ struct PhotoPagerViewControllerTests {
         #expect(pageController.shownPages.count == 2)
     }
 
+    /// The page for the first photo, zoomed in, as the page a swipe is leaving.
+    private func makeZoomedPage(leftBehindBy sut: PhotoPagerViewController) throws -> PhotoDetailViewController {
+        let page = try #require(page(before: sut.currentPage, in: sut))
+        page.loadViewIfNeeded()
+        page.imageView.image = UIImage()
+        page.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        page.view.layoutIfNeeded()
+        page.zoomView.toggleZoom(at: CGPoint(x: 100, y: 80), animated: false)
+        return page
+    }
+
+    @Test("a zoomed page that was swiped away shows the whole picture when swiped back to")
+    func swipedAwayPageShowsTheWholePicture() throws {
+        let sut = makeSUT(startID: "2")
+        let left = try makeZoomedPage(leftBehindBy: sut)
+        try #require(left.zoomView.isZoomedIn)
+
+        sut.pageViewController(pageController, willTransitionTo: [])
+        sut.pageViewController(
+            pageController,
+            didFinishAnimating: true,
+            previousViewControllers: [left],
+            transitionCompleted: true
+        )
+
+        #expect(left.zoomView.isZoomedIn == false)
+    }
+
+    @Test("a swipe that was given up leaves the zoom as it was")
+    func abandonedSwipeKeepsTheZoom() throws {
+        let sut = makeSUT(startID: "2")
+        let left = try makeZoomedPage(leftBehindBy: sut)
+
+        sut.pageViewController(pageController, willTransitionTo: [])
+        sut.pageViewController(
+            pageController,
+            didFinishAnimating: true,
+            previousViewControllers: [left],
+            transitionCompleted: false
+        )
+
+        #expect(left.zoomView.isZoomedIn)
+    }
+
     @Test("a swipe whose end was never reported does not block later photos for good")
     func recoversFromAMissedCallback() {
         let sut = makeSUT(startID: "3")

@@ -138,6 +138,10 @@ extension PhotoPagerViewController: UIPageViewControllerDelegate {
         if completed, let currentPage {
             viewModel.didShow(currentPage.photo)
             followScrolling(of: currentPage)
+            // The page left behind stays next door. Swiped back to, it shows the whole picture.
+            for case let page as PhotoDetailViewController in previousViewControllers {
+                page.showWholePicture()
+            }
         }
         if neighboursAreOutdated {
             refreshNeighbours()

@@ -3,6 +3,14 @@ import Foundation
 /// Sample API payloads. The photo JSON is a trimmed copy of a real `GET /photos` response,
 /// so the tests check parsing against the true shape of the API rather than an imagined one.
 enum PhotoFixtures {
+    /// The answer of `GET /search/photos`: the same photos inside an object, next to the totals.
+    /// The shape was read off a real answer on 2026-12-14.
+    static let searchResultsJSON =
+        Data(#"{ "total": 10005, "total_pages": 5003, "results": "#.utf8) + twoPhotosJSON + Data("}".utf8)
+
+    /// The real answer to a search that matches nothing.
+    static let noSearchResultsJSON = Data(#"{ "total": 0, "total_pages": 0, "results": [] }"#.utf8)
+
     static let twoPhotosJSON = Data(
         #"""
         [

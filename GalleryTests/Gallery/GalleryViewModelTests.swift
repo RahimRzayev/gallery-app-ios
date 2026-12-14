@@ -6,7 +6,7 @@ import Testing
 @Suite("GalleryViewModel")
 struct GalleryViewModelTests {
     private func makeSUT(_ service: PhotoServiceStub) -> GalleryViewModel {
-        GalleryViewModel(photoService: service)
+        GalleryViewModel(photoService: service, favourites: FavouritesStore.withoutFavourites())
     }
 
     // MARK: - First page
@@ -329,7 +329,7 @@ func makeLoadedGalleryViewModel(
     secondPage: [Photo]
 ) async -> (sut: GalleryViewModel, service: PhotoServiceStub) {
     let service = PhotoServiceStub(pages: [1: Photo.samples(1...30), 2: secondPage])
-    let sut = GalleryViewModel(photoService: service)
+    let sut = GalleryViewModel(photoService: service, favourites: FavouritesStore.withoutFavourites())
     await sut.loadFirstPage()
     return (sut, service)
 }

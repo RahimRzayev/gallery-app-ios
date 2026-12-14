@@ -74,3 +74,10 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
         }
     }
 }
+
+extension FavouritesStore {
+    /// A store over empty storage, for tests in which favourites play no part.
+    static func withoutFavourites() -> FavouritesStore {
+        FavouritesStore(repository: InMemoryFavouritesRepository())
+    }
+}

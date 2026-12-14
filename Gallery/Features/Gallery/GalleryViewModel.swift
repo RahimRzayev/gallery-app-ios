@@ -28,9 +28,16 @@ final class GalleryViewModel: GalleryViewModeling, PhotoListSource {
     private var listGeneration = 0
     /// Ids already in the list. The feed shifts while it is being read, so a later page can repeat a photo.
     private var shownIDs: Set<Photo.ID> = []
+    private var favouritesSubscription: AnyCancellable?
 
-    init(photoService: any PhotoService) {
+    init(photoService: any PhotoService, favourites: any FavouritesStoring) {
         self.photoService = photoService
+
+        favouritesSubscription = favourites.favouriteIDsPublisher.sink { [weak self] ids in
+            guard let self, state.favouriteIDs != ids else { return }
+
+            state.favouriteIDs = ids
+        }
     }
 
     func loadFirstPage() async {
@@ -98,7 +105,7 @@ final class GalleryViewModel: GalleryViewModeling, PhotoListSource {
         shownIDs = []
         let photos = removingShownPhotos(from: firstPage)
         nextPageNumber = 2
-        state = GalleryViewState(content: photos.isEmpty ? .empty : .photos(photos), nextPage: .idle)
+        show(content: photos.isEmpty ? .empty : .photos(photos), nextPage: .idle)
     }
 
     func loadNextPageIfNeeded(displayedIndex: Int) async {
@@ -116,6 +123,14 @@ final class GalleryViewModel: GalleryViewModeling, PhotoListSource {
         guard case .failed = state.nextPage else { return }
 
         await loadNextPage()
+    }
+
+    /// Changes the list and its end in one step, so the screen never draws one without the other.
+    private func show(content: GalleryViewState.Content, nextPage: GalleryViewState.NextPage) {
+        var newState = state
+        newState.content = content
+        newState.nextPage = nextPage
+        state = newState
     }
 
     private func loadNextPage() async {
@@ -145,7 +160,7 @@ final class GalleryViewModel: GalleryViewModeling, PhotoListSource {
                 let newPhotos = removingShownPhotos(from: photos)
                 guard newPhotos.isEmpty else {
                     // One assignment, so the screen draws the longer list and the idle footer together.
-                    state = GalleryViewState(content: .photos(state.photos + newPhotos), nextPage: .idle)
+                    show(content: .photos(state.photos + newPhotos), nextPage: .idle)
                     return
                 }
             case .failure(let error):

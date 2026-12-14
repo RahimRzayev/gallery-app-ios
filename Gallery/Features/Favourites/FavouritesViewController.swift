@@ -59,7 +59,8 @@ final class FavouritesViewController: UIViewController {
         let cellRegistration = UICollectionView.CellRegistration<PhotoCell, Photo> { [weak self] cell, _, photo in
             guard let self else { return }
 
-            cell.configure(with: photo, imageLoader: imageLoader)
+            // No heart on the thumbnails here: every photo on this screen is a favourite.
+            cell.configure(with: photo, isFavourite: false, imageLoader: imageLoader)
             // A long press is out of reach for VoiceOver, so the same action is offered to it by name.
             cell.accessibilityCustomActions = [
                 UIAccessibilityCustomAction(name: Self.removeActionTitle) { [weak self] _ in

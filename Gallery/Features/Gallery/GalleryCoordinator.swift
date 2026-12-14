@@ -18,7 +18,7 @@ final class GalleryCoordinator: TabCoordinator {
     }
 
     func start() {
-        let viewModel = GalleryViewModel(photoService: photoService)
+        let viewModel = GalleryViewModel(photoService: photoService, favourites: favouritesStore)
         let viewController = GalleryViewController(viewModel: viewModel, imageLoader: imageLoader)
         viewController.onSelectPhoto = { [weak self, weak viewController] id in
             guard let self, let viewController else { return }

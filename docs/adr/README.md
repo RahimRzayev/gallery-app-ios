@@ -19,3 +19,4 @@ These records explain the main decisions behind the Gallery app. Each one states
 | [0013](0013-testing-approach.md) | Testing approach | Swift Testing, hand-written stubs, no network, screens off while hosting tests, time limits on waiting tests. |
 | [0014](0014-dependencies-through-initialisers.md) | Dependencies through initialisers | Services built once in `AppDependencies` and passed down; no singletons of the app's own. |
 | [0015](0015-collections-of-favourites.md) | Collections of favourites | A second data model version adds named collections; the store keeps them in step like the favourites. |
+| [0016](0016-search-as-a-second-gallery.md) | Search as a second gallery | A search is wrapped as a feed, so its results get a gallery screen of their own with nothing new in the view model. |

@@ -7,7 +7,7 @@ The feed comes from the Unsplash "List Photos" endpoint, 30 photos per page as t
 
 ## Decision
 - `HTTPClient` is a one-method protocol: a request in, bytes and an `HTTPURLResponse` out. `URLSessionHTTPClient` implements it with `URLSession`.
-- `UnsplashPhotoService` builds the request (`page`, `per_page` of 30, the `Client-ID` header, `Accept-Version: v1`) and checks the status.
+- `UnsplashPhotoService` builds the request (`page`, `per_page` of 30, the `Client-ID` header, `Accept-Version: v1`) and checks the status. Search, added later, goes through the same request and checks ([0016](0016-search-as-a-second-gallery.md)).
 - The JSON is decoded into `UnsplashPhotoDTO`, which mirrors the API, and mapped to the app's own `Photo` in `toPhoto()`. Blank texts become `nil`.
 - Failures become a `NetworkError`: `offline`, `transport`, `unauthorized`, `rateLimited`, `unexpectedStatus` or `decodingFailed`. A 403 counts as `rateLimited` when its header or text says so.
 - `NetworkError.translating(_:)` keeps cancellation as `CancellationError`. A view model checks `Task.isCancelled` and shows nothing for a cancelled load.

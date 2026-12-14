@@ -4,13 +4,16 @@ import Testing
 
 @Suite("AppDependencies")
 struct AppDependenciesTests {
-    @Test("without an access key the feed reports that the key is needed, and nothing is sent")
+    @Test("without an access key the feed and the search report that the key is needed, and nothing is sent")
     func missingKeyFailsWithoutARequest() async {
         let client = HTTPClientStub()
         let sut = AppDependencies.makePhotoService(accessKey: nil, httpClient: client)
 
         await #expect(throws: NetworkError.unauthorized) {
             try await sut.fetchPhotos(page: 1)
+        }
+        await #expect(throws: NetworkError.unauthorized) {
+            try await sut.searchPhotos(matching: "forest", page: 1)
         }
         #expect(await client.requests.isEmpty)
     }

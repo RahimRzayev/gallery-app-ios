@@ -1,7 +1,7 @@
 import Foundation
 
-/// Loads the photo feed from the Unsplash "List Photos" endpoint.
-struct UnsplashPhotoService: PhotoService {
+/// Loads the photo feed from the Unsplash "List Photos" endpoint, and searches with "Search Photos".
+struct UnsplashPhotoService: PhotoService, PhotoSearchService {
     /// Photos per request, as the brief requires.
     static let pageSize = 30
 
@@ -14,13 +14,29 @@ struct UnsplashPhotoService: PhotoService {
     }
 
     func fetchPhotos(page: Int) async throws -> [Photo] {
-        let (data, response) = try await httpClient.translatedData(for: makePhotosRequest(page: page))
+        let photos: [UnsplashPhotoDTO] = try await send(makeRequest(path: "/photos", page: page))
+        return photos.map { $0.toPhoto() }
+    }
+
+    func searchPhotos(matching query: String, page: Int) async throws -> PhotoSearchPage {
+        let request = try makeRequest(
+            path: "/search/photos",
+            page: page,
+            extraQueryItems: [URLQueryItem(name: "query", value: query)]
+        )
+        let answer: UnsplashSearchResultsDTO = try await send(request)
+        return PhotoSearchPage(photos: answer.results.map { $0.toPhoto() }, pageCount: answer.totalPages)
+    }
+
+    /// Sends the request and reads the answer as `Answer`. Both endpoints share the checks and the errors.
+    private func send<Answer: Decodable>(_ request: URLRequest) async throws -> Answer {
+        let (data, response) = try await httpClient.translatedData(for: request)
         try validate(response, body: data)
 
         do {
             let decoder = JSONDecoder()
             decoder.keyDecodingStrategy = .convertFromSnakeCase
-            return try decoder.decode([UnsplashPhotoDTO].self, from: data).map { $0.toPhoto() }
+            return try decoder.decode(Answer.self, from: data)
         } catch {
             throw NetworkError.decodingFailed
         }
@@ -48,15 +64,22 @@ struct UnsplashPhotoService: PhotoService {
         return String(bytes: body, encoding: .utf8)?.localizedCaseInsensitiveContains("rate limit exceeded") == true
     }
 
-    private func makePhotosRequest(page: Int) throws -> URLRequest {
+    private func makeRequest(
+        path: String,
+        page: Int,
+        extraQueryItems: [URLQueryItem] = []
+    ) throws -> URLRequest {
         var components = URLComponents()
         components.scheme = "https"
         components.host = "api.unsplash.com"
-        components.path = "/photos"
-        components.queryItems = [
+        components.path = path
+        // `URLComponents` escapes spaces, "&" and letters outside ASCII, so those arrive as typed.
+        components.queryItems = extraQueryItems + [
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "per_page", value: String(Self.pageSize))
         ]
+        // It leaves "+" alone, and a server reads a bare "+" in a query as a space: "c++" would search for "c".
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
 
         guard let url = components.url else {
             throw NetworkError.transport(.badURL)

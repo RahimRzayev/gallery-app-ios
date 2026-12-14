@@ -6,7 +6,10 @@ import UIKit
 @MainActor
 @Suite("GalleryCoordinator")
 struct GalleryCoordinatorTests {
-    private let service = PhotoServiceStub(pages: [1: Photo.samples(1...30), 2: Photo.samples(31...60)])
+    private let service = PhotoServiceStub(
+        pages: [1: Photo.samples(1...30), 2: Photo.samples(31...60)],
+        searchResults: ["forest": [1: Photo.samples(101...103)]]
+    )
     private let sut: GalleryCoordinator
 
     init() {
@@ -43,6 +46,72 @@ struct GalleryCoordinatorTests {
         let pager = try #require(navigationController?.viewControllers.last as? PhotoPagerViewController)
         pager.loadViewIfNeeded()
         return pager
+    }
+
+    /// Searches from the feed and returns the results screen, once it shows what was found.
+    private func searchResults(
+        for query: String,
+        from gallery: GalleryViewController
+    ) async throws -> GalleryViewController {
+        gallery.onSearch?(query)
+        let results = try #require(navigationController?.viewControllers.last as? GalleryViewController)
+        try #require(results !== gallery)
+        results.loadViewIfNeeded()
+        await waitUntil { results.collectionView.numberOfSections == 1 }
+        return results
+    }
+
+    @Test("a search opens a second grid with the photos found, and leaves the feed as it is", .timeLimit(.minutes(1)))
+    func opensSearchResults() async throws {
+        let gallery = try await loadedGallery()
+
+        let results = try await searchResults(for: "forest", from: gallery)
+
+        #expect(results.title == "forest")
+        #expect(photoCount(in: results) == 3)
+        #expect(await service.searches == [PhotoServiceStub.Search(query: "forest", page: 1)])
+        #expect(navigationController?.viewControllers.count == 2)
+        #expect(photoCount(in: gallery) == 30)
+        #expect(await service.requestedPages == [1], "the feed is not asked again")
+    }
+
+    @Test("going back from the results shows the feed as it was, without a request", .timeLimit(.minutes(1)))
+    func keepsTheFeedUnderTheResults() async throws {
+        let gallery = try await loadedGallery()
+        _ = try await searchResults(for: "forest", from: gallery)
+
+        navigationController?.popViewController(animated: false)
+        gallery.beginAppearanceTransition(true, animated: false)
+        gallery.endAppearanceTransition()
+        // Time for a load to start, if coming back started one.
+        for _ in 0..<20 { await Task.yield() }
+
+        #expect(navigationController?.topViewController === gallery)
+        #expect(photoCount(in: gallery) == 30)
+        #expect(await service.requestedPages == [1])
+        #expect(await service.searches.count == 1)
+    }
+
+    @Test("a photo tapped in the results opens the detail screen on the results", .timeLimit(.minutes(1)))
+    func opensDetailFromSearchResults() async throws {
+        let gallery = try await loadedGallery()
+        let results = try await searchResults(for: "forest", from: gallery)
+
+        let pager = try openDetail(ofPhoto: "102", from: results)
+
+        // Photo 102 is only among the results: the feed holds 1 to 30.
+        #expect(pager.currentPage?.photo == Photo.sample(id: "102"))
+        #expect(navigationController?.viewControllers.count == 3)
+    }
+
+    @Test("a second \"Search\" while the results are opening does not open another screen", .timeLimit(.minutes(1)))
+    func opensOneResultsScreenPerSearch() async throws {
+        let gallery = try await loadedGallery()
+
+        gallery.onSearch?("forest")
+        gallery.onSearch?("forest")
+
+        #expect(navigationController?.viewControllers.count == 2)
     }
 
     @Test("tapping a photo opens the detail screen on that photo", .timeLimit(.minutes(1)))

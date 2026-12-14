@@ -8,7 +8,7 @@ The brief rules out MVC and MVP. Two tabs open the same detail screen, each over
 ## Decision
 - **View models** hold a screen's state and rules. They are `@MainActor` classes and import no UIKit views.
 - **View controllers** draw what the view model publishes and report what the person does. Each one sees its view model through a protocol, for example `GalleryViewModeling`.
-- **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one `TabCoordinator` per tab. A grid reports a tapped photo id through a closure; its coordinator decides what opens.
+- **Coordinators** own navigation. `AppCoordinator` builds the tab bar and starts one `TabCoordinator` per tab. A grid reports a tapped photo id, or the words of a search, through a closure; its coordinator decides what opens.
 - **Services** (network, images, storage) sit behind protocols.
 
 ## Alternatives considered

@@ -1,25 +1,40 @@
 import Foundation
 @testable import Gallery
 
-/// Stands in for the photo feed: serves canned pages and remembers which pages were asked for.
+/// Stands in for the photo feed and the search: serves canned pages and remembers what was asked for.
 ///
 /// `holdNextRequest(forPage:)` keeps the next request for that page waiting until released,
 /// which lets a test act while that request is in flight without relying on timing.
-actor PhotoServiceStub: PhotoService {
+actor PhotoServiceStub: PhotoService, PhotoSearchService {
+    struct Search: Equatable {
+        let query: String
+        let page: Int
+    }
+
     private(set) var requestedPages: [Int] = []
+    /// The searches that were asked for, in order. They are not counted in `requestedPages`.
+    private(set) var searches: [Search] = []
     /// How many held requests were cancelled by their caller instead of being released.
     private(set) var cancelledRequestCount = 0
 
     private var pages: [Int: [Photo]]
+    private let searchResults: [String: [Int: [Photo]]]
     private var error: (any Error)?
     /// Pages whose next request will be held.
     private var pagesToHold: Set<Int> = []
     /// Requests being held, by the order they arrived in, with the page each one asked for.
     private var heldRequests: [Int: Int] = [:]
 
-    /// - Parameter pages: Photos by page number. A page that is not listed is empty.
-    init(pages: [Int: [Photo]] = [:], error: (any Error)? = nil) {
+    /// - Parameters:
+    ///   - pages: Photos by page number. A page that is not listed is empty.
+    ///   - searchResults: Photos by search words, then by page number. What is not listed finds nothing.
+    init(
+        pages: [Int: [Photo]] = [:],
+        searchResults: [String: [Int: [Photo]]] = [:],
+        error: (any Error)? = nil
+    ) {
         self.pages = pages
+        self.searchResults = searchResults
         self.error = error
     }
 
@@ -87,6 +102,16 @@ actor PhotoServiceStub: PhotoService {
             throw error
         }
         return answer
+    }
+
+    func searchPhotos(matching query: String, page: Int) async throws -> PhotoSearchPage {
+        searches.append(Search(query: query, page: page))
+        if let error {
+            throw error
+        }
+        // A search has as many pages as were listed for its words.
+        let pages = searchResults[query] ?? [:]
+        return PhotoSearchPage(photos: pages[page] ?? [], pageCount: pages.keys.max() ?? 0)
     }
 }
 

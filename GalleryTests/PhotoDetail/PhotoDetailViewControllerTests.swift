@@ -186,12 +186,12 @@ struct PhotoDetailViewControllerTests {
 
         tapHeart(of: sut)
         await waitUntil { sut.favouriteButton.isSelected }
-        await repository.waitForCalls(1)
+        await repository.waitForChanges(1)
         #expect(try await repository.allFavourites().map(\.id) == ["1"])
 
         tapHeart(of: sut)
         await waitUntil { !sut.favouriteButton.isSelected }
-        await repository.waitForCalls(3)
+        await repository.waitForChanges(2)
         #expect(try await repository.allFavourites().isEmpty)
     }
 

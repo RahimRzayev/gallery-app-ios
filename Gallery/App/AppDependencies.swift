@@ -5,14 +5,14 @@ import Foundation
 struct AppDependencies: Sendable {
     let photoService: any PhotoService
     let imageLoader: any ImageLoader
-    let favouritesRepository: any FavouritesRepository
+    let favouritesRepository: any FavouritesRepository & FavouriteCollectionsRepository
     /// Keeps the pictures of favourites on the device. `nil` leaves them to the image cache.
     let imageKeeper: (any ImageKeeping)?
 
     init(
         photoService: any PhotoService,
         imageLoader: any ImageLoader,
-        favouritesRepository: any FavouritesRepository,
+        favouritesRepository: any FavouritesRepository & FavouriteCollectionsRepository,
         imageKeeper: (any ImageKeeping)? = nil
     ) {
         self.photoService = photoService

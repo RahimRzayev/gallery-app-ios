@@ -86,7 +86,7 @@ struct FavouritesViewControllerTests {
         sut.removeFavourite(id: "2")
 
         await waitUntil { photoCount(in: sut) == 2 }
-        await repository.waitForCalls(2)
+        await repository.waitForChanges()
         #expect(await repository.changes == [.remove("2")])
     }
 

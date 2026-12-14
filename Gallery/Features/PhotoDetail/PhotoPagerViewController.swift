@@ -11,20 +11,23 @@ final class PhotoPagerViewController: UIViewController {
     private let viewModel: any PhotoPagerViewModeling
     private let makePage: (Photo) -> PhotoDetailViewController
 
-    private let pageViewController = UIPageViewController(
-        transitionStyle: .scroll,
-        navigationOrientation: .horizontal,
-        options: [.interPageSpacing: 16]
-    )
+    private let pageViewController: UIPageViewController
     private var subscriptions: Set<AnyCancellable> = []
     /// True from the start of a swipe until it has come to rest. A flag and not a count: if the page
     /// controller ever leaves out one "finished" call, the next swipe puts the flag right again.
     private var isSwiping = false
     private var neighboursAreOutdated = false
 
-    /// - Parameter makePage: Builds the page of one photo. The coordinator decides what a page is made of.
-    init(viewModel: any PhotoPagerViewModeling, makePage: @escaping (Photo) -> PhotoDetailViewController) {
+    /// - Parameters:
+    ///   - pageViewController: The system pager this screen drives. Tests hand in one that records its calls.
+    ///   - makePage: Builds the page of one photo. The coordinator decides what a page is made of.
+    init(
+        viewModel: any PhotoPagerViewModeling,
+        pageViewController: UIPageViewController = PhotoPagerViewController.makePageViewController(),
+        makePage: @escaping (Photo) -> PhotoDetailViewController
+    ) {
         self.viewModel = viewModel
+        self.pageViewController = pageViewController
         self.makePage = makePage
         super.init(nibName: nil, bundle: nil)
 
@@ -36,6 +39,14 @@ final class PhotoPagerViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is unavailable: this screen is built in code")
+    }
+
+    static func makePageViewController() -> UIPageViewController {
+        UIPageViewController(
+            transitionStyle: .scroll,
+            navigationOrientation: .horizontal,
+            options: [.interPageSpacing: 16]
+        )
     }
 
     override func viewDidLoad() {

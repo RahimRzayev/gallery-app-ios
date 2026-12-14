@@ -6,7 +6,7 @@ import Combine
 /// reported through the store's `failures` and undone as soon as no other change is still being saved.
 @MainActor
 protocol FavouriteCollectionsManaging: AnyObject {
-    /// The collections, the one created first first: the current list at once, then every change.
+    /// The collections, oldest first: the current list at once, then every change.
     var collectionsPublisher: AnyPublisher<[PhotoCollection], Never> { get }
 
     /// Makes a new, empty collection. Space around the name is cut off.

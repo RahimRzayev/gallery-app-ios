@@ -45,8 +45,9 @@ final class FavouritesCoordinator: TabCoordinator {
         // A second tap can land before the first push has moved the grid away.
         guard navigationController.topViewController === favourites else { return }
 
-        // The pages are the photos of the grid as they are now: all favourites, or one collection. The grid behind follows every change;
-        // the pages do not, so a photo un-hearted on its own page stays there until the person leaves.
+        // The pages are the photos of the grid as they are now: all favourites, or one collection.
+        // The grid behind follows every change; the pages do not, so a photo un-hearted on its own
+        // page stays there until the person leaves.
         let pager = PhotoDetailScreen.make(
             showing: id,
             in: PhotoListSnapshot(photos: photos),

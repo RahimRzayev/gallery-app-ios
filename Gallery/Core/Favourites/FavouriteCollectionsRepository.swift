@@ -5,7 +5,7 @@ import Foundation
 /// Every change that names a collection or a favourite that is not kept changes nothing,
 /// so a change asked for twice, or after the thing was deleted, is harmless.
 protocol FavouriteCollectionsRepository: Sendable {
-    /// Every collection, the one created first first.
+    /// Every collection, oldest first.
     func allCollections() async throws -> [PhotoCollection]
 
     /// Keeps a new, empty collection. The caller chooses the id, so it can show the collection

@@ -27,7 +27,7 @@ struct FavouritesViewState: Equatable {
 
 /// The row of collections above the favourites: "All", then one chip per collection.
 struct FavouriteCollectionsBar: Equatable {
-    /// The one created first first.
+    /// Oldest first.
     var collections: [PhotoCollection]
     /// The collection whose photos the grid shows. `nil` stands for "All".
     var selectedID: PhotoCollection.ID?

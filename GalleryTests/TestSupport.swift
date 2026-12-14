@@ -9,10 +9,11 @@ func letStartedTasksRun() async {
 }
 
 /// Returns once `condition` holds. For results that arrive from a task the code under test started itself.
-/// A test using this carries a time limit, so a result that never comes fails the test.
+/// A test using this carries a time limit, so a result that never comes fails the test:
+/// the time limit cancels the test, and every waiting helper stops when it is cancelled.
 @MainActor
 func waitUntil(_ condition: () -> Bool) async {
-    while !condition() {
+    while !condition(), !Task.isCancelled {
         await Task.yield()
     }
 }

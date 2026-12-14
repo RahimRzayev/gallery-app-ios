@@ -42,7 +42,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     /// Returns once at least `count` calls have arrived.
     func waitForCalls(_ count: Int = 1) async {
-        while calls.count < count {
+        while calls.count < count, !Task.isCancelled {
             await Task.yield()
         }
     }
@@ -66,7 +66,7 @@ actor InMemoryFavouritesRepository: FavouritesRepository {
 
     private func begin(_ call: Call) async throws {
         calls.append(call)
-        while isHolding {
+        while isHolding, !Task.isCancelled {
             await Task.yield()
         }
         if let error {

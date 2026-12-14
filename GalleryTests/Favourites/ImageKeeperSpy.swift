@@ -11,7 +11,7 @@ actor ImageKeeperSpy: ImageKeeping {
 
     /// Returns once at least `count` calls have arrived.
     func waitForCalls(_ count: Int) async {
-        while keptSets.count < count {
+        while keptSets.count < count, !Task.isCancelled {
             await Task.yield()
         }
     }

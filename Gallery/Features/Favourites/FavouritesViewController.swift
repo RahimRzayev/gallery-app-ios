@@ -10,14 +10,19 @@ final class FavouritesViewController: UIViewController {
     /// Called with the id of a photo the person tapped. Where that leads is the coordinator's decision.
     var onSelectPhoto: ((Photo.ID) -> Void)?
 
-    private let viewModel: any FavouritesViewModeling
+    let viewModel: any FavouritesViewModeling
     private let imageLoader: any ImageLoader
 
     private(set) lazy var collectionView = UICollectionView(
         frame: .zero,
-        collectionViewLayout: PhotoGridLayout.make(hasFooter: false)
+        collectionViewLayout: PhotoGridLayout.make(hasHeader: true, hasFooter: false)
     )
     private lazy var dataSource = makeDataSource()
+
+    /// The row of collections as last drawn. `nil` while there are no favourites to sort.
+    private(set) var collectionsBar: FavouriteCollectionsBar?
+    /// The row itself, once the grid has asked for it.
+    private(set) weak var chipsView: CollectionChipsView?
 
     /// The data source holds ids only; the photos themselves are looked up here.
     private var photosByID: [Photo.ID: Photo] = [:]
@@ -67,22 +72,37 @@ final class FavouritesViewController: UIViewController {
 
             // No heart on the thumbnails here: every photo on this screen is a favourite.
             cell.configure(with: photo, isFavourite: false, imageLoader: imageLoader)
-            // A long press is out of reach for VoiceOver, so the same action is offered to it by name.
-            cell.accessibilityCustomActions = [
-                UIAccessibilityCustomAction(name: Self.removeActionTitle) { [weak self] _ in
-                    self?.removeFavourite(id: photo.id)
-                    return true
-                }
-            ]
+            // A long press is out of reach for VoiceOver, so the same actions are offered to it by name.
+            cell.accessibilityCustomActions = accessibilityActions(forPhotoWithID: photo.id)
+        }
+        let chipsRegistration = UICollectionView.SupplementaryRegistration<CollectionChipsView>(
+            elementKind: UICollectionView.elementKindSectionHeader
+        ) { [weak self] chips, _, _ in
+            self?.setUp(chips)
         }
 
-        return UICollectionViewDiffableDataSource<Section, Photo.ID>(
+        let dataSource = UICollectionViewDiffableDataSource<Section, Photo.ID>(
             collectionView: collectionView
         ) { [weak self] collectionView, indexPath, id in
             guard let photo = self?.photosByID[id] else { return nil }
 
             return collectionView.dequeueConfiguredReusableCell(using: cellRegistration, for: indexPath, item: photo)
         }
+        dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
+            collectionView.dequeueConfiguredReusableSupplementary(using: chipsRegistration, for: indexPath)
+        }
+        return dataSource
+    }
+
+    private func setUp(_ chips: CollectionChipsView) {
+        chips.onSelect = { [weak self] id in self?.viewModel.selectCollection(id: id) }
+        chips.onAdd = { [weak self] in self?.askForNewCollection() }
+        chips.onRename = { [weak self] collection in self?.askForNewName(of: collection) }
+        chips.onDelete = { [weak self] collection in self?.confirmDeleting(collection) }
+        if let collectionsBar {
+            chips.show(collectionsBar)
+        }
+        chipsView = chips
     }
 
     private func bindViewModel() {
@@ -98,28 +118,54 @@ final class FavouritesViewController: UIViewController {
     private func render(_ state: FavouritesViewState) {
         let photos = state.photos
         photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let collectionsChanged = state.collectionsBar != collectionsBar
+        collectionsBar = state.collectionsBar
 
-        showPhotos(withIDs: photos.map(\.id))
-        contentUnavailableConfiguration = makeContentUnavailableConfiguration(for: state)
+        showPhotos(withIDs: photos.map(\.id), refreshingCells: collectionsChanged)
+        if collectionsChanged, let collectionsBar {
+            chipsView?.show(collectionsBar)
+        }
+        contentUnavailableConfiguration = makeContentUnavailableConfiguration(for: state.content)
+        collectionView.backgroundView = makeBackgroundView(for: state.content)
     }
 
-    private func showPhotos(withIDs ids: [Photo.ID]) {
+    /// - Parameter refreshingCells: Whether the cells already shown are to be set up again:
+    ///   what a cell offers VoiceOver depends on the collections.
+    private func showPhotos(withIDs ids: [Photo.ID], refreshingCells: Bool) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Photo.ID>()
-        if !ids.isEmpty {
+        // The row of collections is the header of the photos. It is there whenever there are
+        // favourites to sort, also over a collection with nothing in it yet.
+        if collectionsBar != nil {
             snapshot.appendSections([.photos])
             snapshot.appendItems(ids)
+            if refreshingCells {
+                let shown = Set(dataSource.snapshot().itemIdentifiers)
+                snapshot.reconfigureItems(ids.filter(shown.contains))
+            }
         }
         // A favourite that leaves while the grid is on screen is seen leaving. Off screen there is
         // nobody to watch, and nothing to wait for.
         dataSource.apply(snapshot, animatingDifferences: view.window != nil)
     }
 
+    /// What lies behind the grid while the chosen collection has no photos. Behind, not over it:
+    /// the row of collections stays in reach, or there would be no way out of an empty collection.
+    private func makeBackgroundView(for content: FavouritesViewState.Content) -> UIView? {
+        guard case .emptyCollection(let name) = content else { return nil }
+
+        var configuration = UIContentUnavailableConfiguration.empty()
+        configuration.image = UIImage(systemName: "rectangle.stack")
+        configuration.text = String(localized: "No photos in “\(name)”")
+        configuration.secondaryText = String(localized: "Under “All”, touch and hold a photo to add it here.")
+        return UIContentUnavailableView(configuration: configuration)
+    }
+
     /// What covers the screen while there are no favourites to show.
     private func makeContentUnavailableConfiguration(
-        for state: FavouritesViewState
+        for content: FavouritesViewState.Content
     ) -> UIContentUnavailableConfiguration? {
-        switch state.content {
-        case .photos:
+        switch content {
+        case .photos, .emptyCollection:
             return nil
         case .loading:
             return .loading()
@@ -128,11 +174,6 @@ final class FavouritesViewController: UIViewController {
             configuration.image = UIImage(systemName: "heart")
             configuration.text = String(localized: "No favourites yet")
             configuration.secondaryText = String(localized: "Tap the heart on a photo to keep it here.")
-            return configuration
-        case .emptyCollection(let name):
-            var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.image = UIImage(systemName: "rectangle.stack")
-            configuration.text = String(localized: "No photos in “\(name)”")
             return configuration
         case .unavailable(let message):
             var configuration = UIContentUnavailableConfiguration.empty()
@@ -153,7 +194,7 @@ final class FavouritesViewController: UIViewController {
 
     // MARK: - User actions
 
-    private static let removeActionTitle = String(localized: "Remove from Favourites")
+    static let removeActionTitle = String(localized: "Remove from Favourites")
 
     /// Stops the photo being a favourite. The store runs the save, so nothing is kept or cancelled here.
     func removeFavourite(id: Photo.ID) {
@@ -179,14 +220,7 @@ extension FavouritesViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first, let id = dataSource.itemIdentifier(for: indexPath) else { return nil }
 
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            let remove = UIAction(
-                title: Self.removeActionTitle,
-                image: UIImage(systemName: "heart.slash"),
-                attributes: .destructive
-            ) { _ in
-                self?.removeFavourite(id: id)
-            }
-            return UIMenu(children: [remove])
+            self?.makeMenu(forPhotoWithID: id)
         })
     }
 }

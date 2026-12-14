@@ -34,11 +34,11 @@ struct AppCoordinatorTests {
         #expect(window.makeKeyAndVisibleCallCount == 1)
     }
 
-    @Test("start reads the favourites from storage", .timeLimit(.minutes(1)))
+    @Test("start reads the favourites and their collections from storage", .timeLimit(.minutes(1)))
     func startLoadsFavourites() async {
-        await favouritesRepository.waitForCalls()
+        await favouritesRepository.waitForCalls(2)
 
-        #expect(await favouritesRepository.calls == [.allFavourites])
+        #expect(await favouritesRepository.calls == [.allFavourites, .allCollections])
     }
 
     @Test("the Favourites tab lists the favourites that were read at start", .timeLimit(.minutes(1)))

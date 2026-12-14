@@ -21,11 +21,25 @@ final class FavouritePhotoEntity: NSManagedObject {
     @NSManaged var likes: Int64
     /// When the photo became a favourite.
     @NSManaged var addedAt: Date
+    /// The collections the photo was put into. Deleting the favourite takes it out of each.
+    @NSManaged var collections: Set<PhotoCollectionEntity>
 
     /// The entity's name in `Gallery.xcdatamodeld`.
     private static let entityName = "FavouritePhoto"
     /// The name of the `id` attribute, checked by the compiler.
     private static let idKey = #keyPath(FavouritePhotoEntity.id)
+
+    /// A new, empty favourite in `context`.
+    ///
+    /// The entity is looked up in the context's own model. `init(context:)` goes by the class instead,
+    /// and a class can belong to two models at once: the tests load the first version of the model
+    /// next to the current one, and Core Data could then no longer tell which was meant.
+    static func insert(into context: NSManagedObjectContext) throws -> FavouritePhotoEntity {
+        guard let entity = NSEntityDescription.entity(forEntityName: entityName, in: context) else {
+            throw PersistentStore.OpeningError.modelNotFound
+        }
+        return FavouritePhotoEntity(entity: entity, insertInto: context)
+    }
 
     static func request() -> NSFetchRequest<FavouritePhotoEntity> {
         NSFetchRequest(entityName: entityName)

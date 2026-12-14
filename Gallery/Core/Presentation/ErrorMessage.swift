@@ -67,6 +67,12 @@ extension ErrorMessage {
         symbolName: "heart.slash"
     )
 
+    static let collectionNotSaved = ErrorMessage(
+        title: String(localized: "Couldn't update collections"),
+        detail: String(localized: "The change was not saved. Try again in a moment."),
+        symbolName: "rectangle.stack.badge.minus"
+    )
+
     /// The database of the favourites could not be opened or read.
     static let favouritesUnavailable = ErrorMessage(
         title: String(localized: "Favourites are unavailable"),

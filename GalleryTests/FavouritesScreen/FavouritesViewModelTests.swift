@@ -15,7 +15,7 @@ struct FavouritesViewModelTests {
         _ repository: InMemoryFavouritesRepository
     ) -> (sut: FavouritesViewModel, store: FavouritesStore) {
         let store = FavouritesStore(repository: repository)
-        return (FavouritesViewModel(favourites: store), store)
+        return (FavouritesViewModel(favourites: store, collections: store), store)
     }
 
     @Test("the screen is told to wait, then gets the favourites, and never hears \"empty\" in between")
@@ -26,7 +26,7 @@ struct FavouritesViewModelTests {
 
         await store.load()
 
-        #expect(states == [.loading, .photos(stored)])
+        #expect(states.map(\.content) == [.loading, .photos(stored)])
         subscription.cancel()
     }
 
@@ -36,7 +36,7 @@ struct FavouritesViewModelTests {
 
         await store.load()
 
-        #expect(sut.state == .empty)
+        #expect(sut.state.content == .empty)
     }
 
     @Test("storage that cannot be read is explained, not shown as an empty list")
@@ -47,7 +47,7 @@ struct FavouritesViewModelTests {
 
         await store.load()
 
-        #expect(sut.state == .unavailable(.favouritesUnavailable))
+        #expect(sut.state.content == .unavailable(.favouritesUnavailable))
     }
 
     @Test("a photo made a favourite on another screen appears first")
@@ -57,7 +57,7 @@ struct FavouritesViewModelTests {
 
         await store.toggle(Photo.sample(id: "9"))
 
-        #expect(sut.state == .photos([Photo.sample(id: "9")] + stored))
+        #expect(sut.state.content == .photos([Photo.sample(id: "9")] + stored))
     }
 
     @Test("removing a favourite takes it off the screen and out of storage")
@@ -68,7 +68,7 @@ struct FavouritesViewModelTests {
 
         await sut.remove(id: "2")
 
-        #expect(sut.state == .photos([Photo.sample(id: "1"), Photo.sample(id: "3")]))
+        #expect(sut.state.content == .photos([Photo.sample(id: "1"), Photo.sample(id: "3")]))
         #expect(try await repository.allFavourites().map(\.id) == ["1", "3"])
     }
 

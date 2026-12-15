@@ -14,10 +14,13 @@ enum PhotoGridLayout {
         max(minimumColumnCount, Int(width / minimumCellWidth))
     }
 
-    /// - Parameter hasFooter: Whether the grid ends in a footer, for a list that loads page by page.
-    ///   A grid that declares a footer must also supply one.
+    /// - Parameters:
+    ///   - hasHeader: Whether the grid starts with a header, such as a row of filters.
+    ///   - hasFooter: Whether the grid ends in a footer, for a list that loads page by page.
+    ///
+    /// A grid that declares a header or a footer must also supply one.
     @MainActor
-    static func make(hasFooter: Bool) -> UICollectionViewCompositionalLayout {
+    static func make(hasHeader: Bool = false, hasFooter: Bool) -> UICollectionViewCompositionalLayout {
         UICollectionViewCompositionalLayout { _, environment in
             let width = environment.container.effectiveContentSize.width
             let columns = columnCount(forWidth: width)
@@ -41,14 +44,24 @@ enum PhotoGridLayout {
 
             let section = NSCollectionLayoutSection(group: row)
             section.interGroupSpacing = spacing
+            // Both as tall as their content asks; the numbers are only a first guess.
+            if hasHeader {
+                section.boundarySupplementaryItems.append(
+                    NSCollectionLayoutBoundarySupplementaryItem(
+                        layoutSize: NSCollectionLayoutSize(widthDimension: fullWidth, heightDimension: .estimated(50)),
+                        elementKind: UICollectionView.elementKindSectionHeader,
+                        alignment: .top
+                    )
+                )
+            }
             if hasFooter {
-                section.boundarySupplementaryItems = [
+                section.boundarySupplementaryItems.append(
                     NSCollectionLayoutBoundarySupplementaryItem(
                         layoutSize: NSCollectionLayoutSize(widthDimension: fullWidth, heightDimension: .estimated(64)),
                         elementKind: UICollectionView.elementKindSectionFooter,
                         alignment: .bottom
                     )
-                ]
+                )
             }
             return section
         }

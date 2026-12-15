@@ -198,4 +198,78 @@ struct UnsplashPhotoServiceTests {
             try await sut.fetchPhotos(page: 1)
         }
     }
+
+    // MARK: - Search
+
+    @Test("searchPhotos returns the photos inside the search answer, in the same order")
+    func searchReturnsPhotos() async throws {
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.searchResultsJSON))
+
+        let page = try await sut.searchPhotos(matching: "truck", page: 1)
+
+        #expect(page.photos.map(\.id) == ["kbv8gQgGHqU", "LSv6FYVaHTg"])
+        #expect(page.photos.first?.title == "Truck driving on a country road")
+        #expect(page.photos.first?.author.username == "portraitsofmoderndairy")
+        #expect(page.pageCount == 5003)
+    }
+
+    @Test("a search that matches nothing is an empty page, not an error")
+    func searchReturnsNothing() async throws {
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.noSearchResultsJSON))
+
+        let page = try await sut.searchPhotos(matching: "zzqxjvkwpl", page: 1)
+
+        #expect(page == PhotoSearchPage(photos: [], pageCount: 0))
+    }
+
+    @Test("searchPhotos asks the Search Photos endpoint for the words and the page, 30 photos at a time")
+    func searchRequestsThePage() async throws {
+        let client = HTTPClientStub(body: PhotoFixtures.searchResultsJSON)
+        let sut = makeSUT(client)
+
+        _ = try await sut.searchPhotos(matching: "red car & café", page: 2)
+
+        let request = try #require(await client.requests.first)
+        let components = try #require(request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
+        #expect(components.host == "api.unsplash.com")
+        #expect(components.path == "/search/photos")
+        // Read back whole: a space or an ampersand in the words must not cut the query short.
+        #expect(components.queryItems?.contains(URLQueryItem(name: "query", value: "red car & café")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "page", value: "2")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "per_page", value: "30")) == true)
+        #expect(components.queryItems?.count == 3)
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Client-ID test-key")
+        #expect(request.value(forHTTPHeaderField: "Accept-Version") == "v1")
+    }
+
+    @Test("a plus sign in the words is sent as a plus sign, not as the space a server would read it as")
+    func searchKeepsAPlusSign() async throws {
+        let client = HTTPClientStub(body: PhotoFixtures.searchResultsJSON)
+        let sut = makeSUT(client)
+
+        _ = try await sut.searchPhotos(matching: "c++ book", page: 1)
+
+        // The address as it goes over the wire: reading it back through `URLComponents` would hide a bare "+".
+        let address = try #require(await client.requests.first?.url?.absoluteString)
+        #expect(address.contains("query=c%2B%2B%20book&"))
+    }
+
+    @Test("a search over the hourly quota is reported as rate limiting, like the feed")
+    func searchReportsRateLimit() async {
+        let sut = makeSUT(HTTPClientStub(statusCode: 403, headers: ["X-Ratelimit-Remaining": "0"]))
+
+        await #expect(throws: NetworkError.rateLimited) {
+            try await sut.searchPhotos(matching: "truck", page: 1)
+        }
+    }
+
+    @Test("an answer in the feed's shape is not taken for a search answer")
+    func searchRefusesTheFeedShape() async {
+        let sut = makeSUT(HTTPClientStub(body: PhotoFixtures.twoPhotosJSON))
+
+        await #expect(throws: NetworkError.decodingFailed) {
+            try await sut.searchPhotos(matching: "truck", page: 1)
+        }
+    }
 }
